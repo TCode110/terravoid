@@ -1,0 +1,3271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TerraVoid — Global Sinkhole Risk & Collapse Simulator</title>
+    <style>
+        /* =========================================================================
+           1. DESIGN TOKENS & BASE RESET (Zero External Dependencies)
+           ========================================================================= */
+        :root {
+            --bg-void: #050810;
+            --bg-ocean: #060a12;
+            --bg-panel: #0b111e;
+            --bg-panel-elevated: #101829;
+            --bg-input: #080d18;
+            --border-subtle: rgba(56, 189, 248, 0.16);
+            --border-strong: rgba(56, 189, 248, 0.35);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34, 211, 238, 0.14);
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --crimson: #ef4444;
+            --risk-color: #22d3ee;
+            --risk-glow: rgba(34, 211, 238, 0.40);
+            --risk-glow-soft: rgba(34, 211, 238, 0.15);
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.45;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(239, 68, 68, 0.05) 0%, transparent 45%);
+        }
+
+        /* =========================================================================
+           2. TOP HEADER BAR
+           ========================================================================= */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(8, 13, 24, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--risk-glow-soft), rgba(16, 24, 41, 0.9));
+            border: 1px solid var(--risk-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 18px var(--risk-glow-soft);
+            transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: #ffffff;
+        }
+
+        .model-badge {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: var(--cyan);
+            background: var(--cyan-dim);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .brand-subtitle {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            margin-top: 1px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+            justify-content: flex-end;
+            min-width: 0;
+        }
+
+        .select-control {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            min-height: 40px;
+            font-size: 0.82rem;
+            font-family: var(--font-sans);
+            outline: none;
+            cursor: pointer;
+            min-width: 180px;
+            max-width: 340px;
+            flex: 1;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .select-control:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.18);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 14px;
+            min-height: 40px;
+            border-radius: var(--radius-md);
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: var(--font-sans);
+            cursor: pointer;
+            touch-action: manipulation;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-panel-elevated);
+            color: var(--text-primary);
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.12);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0891b2, #0284c7);
+            border-color: rgba(56, 189, 248, 0.5);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(8, 145, 178, 0.35);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #06b6d4, #0ea5e9);
+            border-color: #7dd3fc;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #b91c1c, #dc2626);
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #ffffff;
+            box-shadow: 0 4px 18px rgba(220, 38, 38, 0.35);
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            border-color: #fca5a5;
+        }
+
+        /* =========================================================================
+           3. MAIN RESPONSIVE WORKSPACE GRID
+           ========================================================================= */
+        .workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 430px);
+            gap: 14px;
+            padding: 14px 18px 20px;
+            max-width: 1680px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            .workspace {
+                grid-template-columns: 1fr;
+                padding: 12px;
+            }
+        }
+
+        .left-column,
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+            transition: border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        #predictionPanel,
+        #mapPanel {
+            border-color: var(--risk-glow);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 26px var(--risk-glow-soft);
+        }
+
+        @keyframes criticalPulse {
+            0%, 100% {
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(239, 68, 68, 0.28);
+                border-color: rgba(239, 68, 68, 0.55);
+            }
+            50% {
+                box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5), 0 0 42px rgba(239, 68, 68, 0.58);
+                border-color: rgba(248, 113, 113, 0.9);
+            }
+        }
+
+        body.risk-critical #predictionPanel {
+            animation: criticalPulse 1.8s ease-in-out infinite;
+        }
+
+        .panel-header {
+            padding: 10px 14px;
+            background: rgba(16, 24, 41, 0.7);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-title .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--risk-color);
+            box-shadow: 0 0 10px var(--risk-color);
+            transition: background-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .panel-meta {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        /* =========================================================================
+           4. GLOBAL RISK MAP CANVAS CONTAINER
+           ========================================================================= */
+        .map-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2 / 1;
+            min-height: 240px;
+            background: var(--bg-ocean);
+            overflow: hidden;
+        }
+
+        .map-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .map-legend {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(6, 10, 18, 0.82);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 5px 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            pointer-events: none;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .map-coords {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(6, 10, 18, 0.82);
+            border: 1px solid var(--risk-glow);
+            border-radius: var(--radius-sm);
+            padding: 4px 8px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--risk-color);
+            pointer-events: none;
+            transition: border-color 0.35s ease, color 0.35s ease;
+        }
+
+        /* =========================================================================
+           5. SUBSURFACE CROSS-SECTION SIMULATOR
+           ========================================================================= */
+        .sim-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            background: #060a12;
+        }
+
+        @media (max-width: 640px) {
+            .sim-container {
+                height: 260px;
+            }
+        }
+
+        .sim-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .sim-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* =========================================================================
+           6. RIGHT PANEL: PREDICTION DASHBOARD & GAUGE
+           ========================================================================= */
+        .dashboard-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .location-banner {
+            background: var(--bg-panel-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .loc-name {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .loc-sub {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .loc-coords {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--risk-color);
+            background: var(--risk-glow-soft);
+            border: 1px solid var(--risk-glow);
+            padding: 2px 7px;
+            border-radius: var(--radius-sm);
+            white-space: nowrap;
+            transition: color 0.35s ease, background 0.35s ease, border-color 0.35s ease;
+        }
+
+        /* Gauge + Risk Tier Row */
+        .gauge-row {
+            display: grid;
+            grid-template-columns: 118px 1fr;
+            gap: 14px;
+            align-items: center;
+            background: rgba(8, 13, 24, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px;
+        }
+
+        .gauge-wrap {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto;
+        }
+
+        .gauge-wrap svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-bg {
+            fill: none;
+            stroke: rgba(148, 163, 184, 0.14);
+            stroke-width: 9;
+        }
+
+        .gauge-fill {
+            fill: none;
+            stroke: var(--risk-color);
+            stroke-width: 9;
+            stroke-linecap: round;
+            stroke-dasharray: 289;
+            stroke-dashoffset: 289;
+            filter: drop-shadow(0 0 8px var(--risk-color));
+            transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease, filter 0.3s ease;
+        }
+
+        .gauge-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-value {
+            font-family: var(--font-mono);
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1;
+        }
+
+        .gauge-label {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .risk-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .tier-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid currentColor;
+        }
+
+        .tier-low { color: var(--emerald); background: rgba(16, 185, 129, 0.14); }
+        .tier-moderate { color: var(--cyan); background: rgba(34, 211, 238, 0.14); }
+        .tier-elevated { color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+        .tier-critical { color: var(--crimson); background: rgba(239, 68, 68, 0.16); }
+
+        .meta-kv {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+        }
+
+        .meta-kv strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Predicted Sinkhole Dimensions Grid */
+        .dim-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .dim-card {
+            background: var(--bg-panel-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 9px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .dim-label {
+            font-size: 0.64rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-secondary);
+        }
+
+        .dim-value {
+            font-family: var(--font-mono);
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .dim-scale {
+            grid-column: 1 / -1;
+            background: var(--risk-glow-soft);
+            border: 1px solid var(--risk-glow);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            font-size: 0.74rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 0.35s ease, border-color 0.35s ease;
+        }
+
+        /* Risk Driver Breakdown */
+        .drivers-box {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .section-subhead {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: var(--text-secondary);
+        }
+
+        .driver-row {
+            display: grid;
+            grid-template-columns: 112px 1fr 34px;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.72rem;
+        }
+
+        .driver-name {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .driver-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.14);
+            overflow: hidden;
+        }
+
+        .driver-bar {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--cyan);
+            transition: width 0.25s ease, background-color 0.25s ease;
+        }
+
+        .driver-pct {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        /* =========================================================================
+           7. PARAMETER SLIDERS PANEL
+           ========================================================================= */
+        .sliders-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .param-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .param-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+        }
+
+        .param-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .param-val {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--cyan);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--cyan);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--cyan);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+        }
+
+        /* =========================================================================
+           8. CUSTOM LOCATION MODAL
+           ========================================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(4, 7, 14, 0.75);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 420px;
+            padding: 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .modal-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .text-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 8px 11px;
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            font-family: var(--font-sans);
+            outline: none;
+        }
+
+        .text-input:focus {
+            border-color: var(--cyan);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(11, 17, 30, 0.94);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            z-index: 60;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* =========================================================================
+           9. LIVE API TELEMETRY, COLAB ML CONNECTOR & HISTORICAL RECORDS
+           ========================================================================= */
+        .btn-sync {
+            background: linear-gradient(135deg, #059669, #0891b2);
+            border-color: rgba(52, 211, 153, 0.5);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-sync:hover {
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            border-color: #6ee7b7;
+        }
+
+        .btn-sync.syncing #syncIcon {
+            display: inline-block;
+            animation: spin360 0.85s linear infinite;
+        }
+
+        @keyframes spin360 {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(6, 10, 18, 0.45);
+        }
+
+        @media (max-width: 640px) {
+            .telemetry-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .telemetry-card {
+            background: var(--bg-panel-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 9px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .telemetry-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .telemetry-source {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+        }
+
+        .api-pill {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text-secondary);
+        }
+
+        .api-pill.live {
+            background: rgba(16, 185, 129, 0.18);
+            color: #34d399;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .api-pill.fallback {
+            background: rgba(245, 158, 11, 0.16);
+            color: #fbbf24;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+        }
+
+        .telemetry-val {
+            font-family: var(--font-mono);
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .telemetry-sub {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .colab-bar {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(16, 24, 41, 0.5);
+        }
+
+        .ai-status-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .ai-status-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .history-wrap {
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        @media (max-width: 640px) {
+            .history-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .history-card {
+            background: var(--bg-panel-elevated);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 9px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            transition: border-color 0.18s ease, background 0.18s ease;
+        }
+
+        .history-card:hover {
+            border-color: var(--cyan);
+            background: rgba(34, 211, 238, 0.08);
+        }
+
+        .history-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .history-place {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .history-dist {
+            font-family: var(--font-mono);
+            font-size: 0.64rem;
+            color: var(--cyan);
+            background: var(--cyan-dim);
+            padding: 1px 6px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .history-dims {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: #fde68a;
+        }
+
+        .history-cause {
+            font-size: 0.68rem;
+            color: var(--text-secondary);
+        }
+
+        /* =========================================================================
+           10. FULL RESPONSIVE BREAKPOINTS (TABLET & MOBILE)
+           ========================================================================= */
+        @media (max-width: 768px) {
+            .header {
+                padding: 10px 12px;
+                gap: 10px;
+            }
+
+            .header-controls {
+                width: 100%;
+                justify-content: stretch;
+            }
+
+            .select-control {
+                flex: 1 1 100%;
+                max-width: 100%;
+                min-width: 0;
+            }
+
+            .header-controls .btn {
+                flex: 1 1 calc(50% - 4px);
+            }
+
+            .workspace {
+                padding: 10px;
+                gap: 12px;
+            }
+
+            .panel-header {
+                padding: 10px 12px;
+            }
+
+            .sim-toolbar {
+                width: 100%;
+            }
+
+            .sim-toolbar .btn {
+                flex: 1 1 auto;
+            }
+
+            .location-banner {
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .brand-title {
+                font-size: 1.02rem;
+            }
+
+            .brand-subtitle {
+                font-size: 0.72rem;
+            }
+
+            .map-container {
+                aspect-ratio: 16 / 10;
+                min-height: 220px;
+            }
+
+            .map-legend {
+                bottom: 8px;
+                left: 8px;
+                gap: 8px;
+                padding: 4px 8px;
+                font-size: 0.62rem;
+            }
+
+            .map-coords {
+                top: 8px;
+                bottom: auto;
+                right: 8px;
+                font-size: 0.62rem;
+                padding: 3px 7px;
+            }
+
+            .dashboard-body,
+            .sliders-body {
+                padding: 12px;
+            }
+
+            .colab-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .ai-status-group {
+                justify-content: space-between;
+            }
+
+            .colab-bar .btn {
+                width: 100%;
+            }
+
+            input[type="range"]::-webkit-slider-thumb {
+                width: 22px;
+                height: 22px;
+            }
+
+            input[type="range"]::-moz-range-thumb {
+                width: 22px;
+                height: 22px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .gauge-row {
+                grid-template-columns: 1fr;
+                justify-items: center;
+                text-align: center;
+            }
+
+            .risk-summary {
+                align-items: center;
+            }
+
+            .tier-badge {
+                align-self: center;
+            }
+
+            .dim-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dim-grid .dim-card:nth-child(3) {
+                grid-column: 1 / -1;
+            }
+
+            .driver-row {
+                grid-template-columns: 92px 1fr 32px;
+                gap: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================================
+         TOP HEADER BAR
+         ========================================================================= -->
+    <header class="header">
+        <div class="brand-group">
+            <div class="brand-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" stroke-opacity="0.4"/>
+                    <circle cx="12" cy="12" r="5" stroke-opacity="0.75"/>
+                    <circle cx="12" cy="12" r="1.5" fill="#22d3ee"/>
+                    <line x1="12" y1="2" x2="12" y2="5"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="5" y2="12"/>
+                    <line x1="19" y1="12" x2="22" y2="12"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title-row">
+                    <h1 class="brand-title">TERRAVOID</h1>
+                    <span class="model-badge">GEOPULSE AI ENGINE</span>
+                </div>
+                <p class="brand-subtitle">Global Karst Susceptibility &amp; Sinkhole Dimension Estimator</p>
+            </div>
+        </div>
+
+        <div class="header-controls">
+            <select id="hotspotSelect" class="select-control" aria-label="Select Country, City, or Sinkhole Hotspot">
+                <!-- Populated dynamically by JS -->
+            </select>
+            <button id="btnSyncLive" class="btn btn-sync" type="button" title="Fetch real-time Open-Meteo, USGS Seismic & Macrostrat Geology data">
+                <span id="syncIcon">🔄</span> <span id="syncBtnLabel">Sync Live APIs</span>
+            </button>
+            <button id="btnOpenCustom" class="btn btn-primary" type="button">
+                <span>+</span> Custom Location
+            </button>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         MAIN WORKSPACE
+         ========================================================================= -->
+    <main class="workspace">
+        <!-- LEFT COLUMN: Global Map + Subsurface Physics Simulator -->
+        <div class="left-column">
+            <!-- 1. Interactive Global Risk Map -->
+            <section class="panel" id="mapPanel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="dot"></span>
+                        <span>Global Sinkhole Risk Map</span>
+                    </div>
+                    <div class="panel-meta">Click or tap any hotspot / drop a pin</div>
+                </div>
+                <div class="map-container" id="mapContainer">
+                    <canvas id="worldMapCanvas"></canvas>
+                    <div class="map-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#22d3ee; box-shadow:0 0 6px #22d3ee;"></span>Moderate</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#f59e0b; box-shadow:0 0 6px #f59e0b;"></span>Elevated</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ef4444; box-shadow:0 0 6px #ef4444;"></span>Critical</span>
+                    </div>
+                    <div class="map-coords" id="mapCoordsReadout">LAT 28.54° N · LON 81.38° W</div>
+                </div>
+            </section>
+
+            <!-- 2. Interactive 2D Subsurface Cross-Section & Collapse Simulator -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="dot" style="background:#f59e0b; box-shadow:0 0 8px #f59e0b;"></span>
+                        <span>2D Subsurface Cross-Section &amp; Collapse Physics</span>
+                    </div>
+                    <div class="sim-toolbar">
+                        <button id="btnSimulate" class="btn btn-danger" type="button">⚡ Simulate Collapse Trigger</button>
+                        <button id="btnResetSim" class="btn" type="button">↺ Reset Terrain</button>
+                    </div>
+                </div>
+                <div class="sim-container" id="simContainer">
+                    <canvas id="subsurfaceCanvas"></canvas>
+                </div>
+            </section>
+
+            <!-- 3. Live Geophysical API Telemetry, Colab ML Connector & Historical Records -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="dot" style="background:#10b981; box-shadow:0 0 8px #10b981;"></span>
+                        <span>Live Geophysical APIs &amp; Historical Sinkhole Records</span>
+                    </div>
+                    <div class="panel-meta" id="lastSyncReadout">Not synced yet — click Sync Live APIs</div>
+                </div>
+
+                <!-- Live 3-API Telemetry Strip -->
+                <div class="telemetry-grid">
+                    <div class="telemetry-card">
+                        <div class="telemetry-head">
+                            <span class="telemetry-source">Open-Meteo Weather</span>
+                            <span class="api-pill" id="pillMeteo">IDLE</span>
+                        </div>
+                        <div class="telemetry-val" id="valLiveRain">— mm (7-day)</div>
+                        <div class="telemetry-sub" id="valLiveSoil">Soil moisture: —</div>
+                    </div>
+
+                    <div class="telemetry-card">
+                        <div class="telemetry-head">
+                            <span class="telemetry-source">USGS Seismic (300km)</span>
+                            <span class="api-pill" id="pillUsgs">IDLE</span>
+                        </div>
+                        <div class="telemetry-val" id="valLiveQuakes">— tremors (30d)</div>
+                        <div class="telemetry-sub" id="valLiveMaxMag">Max magnitude: —</div>
+                    </div>
+
+                    <div class="telemetry-card">
+                        <div class="telemetry-head">
+                            <span class="telemetry-source">Macrostrat Geology</span>
+                            <span class="api-pill" id="pillMacro">IDLE</span>
+                        </div>
+                        <div class="telemetry-val" id="valLiveLith">—</div>
+                        <div class="telemetry-sub" id="valLiveUnit">Unit: —</div>
+                    </div>
+                </div>
+
+                <!-- GeoPulse AI Cloud Direct Status & Refresh Bar -->
+                <div class="colab-bar">
+                    <div class="ai-status-group">
+                        <span class="section-subhead" style="color:#22d3ee;">GeoPulse AI Engine:</span>
+                        <span class="api-pill" id="pillTerraCore">CHECKING</span>
+                        <span class="ai-status-text" id="aiStatusText">Connected to GeoPulse AI Cloud</span>
+                    </div>
+                    <button id="btnConnectColab" class="btn btn-primary" type="button" style="padding:8px 14px; font-size:0.76rem;">
+                        🔄 Update Status
+                    </button>
+                </div>
+
+                <!-- Historical Documented Sinkholes Sorted by Proximity -->
+                <div class="history-wrap">
+                    <div class="panel-header" style="padding:0; background:none; border:none;">
+                        <span class="section-subhead">Documented Historical Collapses (Nearest to Active Target)</span>
+                        <span class="panel-meta">Click any record to inspect &amp; compare</span>
+                    </div>
+                    <div class="history-list" id="historicalList">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: Prediction Dashboard + Geological Parameter Sliders -->
+        <div class="right-column">
+            <!-- 3. Prediction & Size Estimator Dashboard -->
+            <section class="panel" id="predictionPanel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="dot"></span>
+                        <span>Prediction &amp; Size Estimator</span>
+                    </div>
+                    <div class="panel-meta" id="modelStatusTag">LIVE MODEL</div>
+                </div>
+                <div class="dashboard-body">
+                    <!-- Active Location Banner -->
+                    <div class="location-banner">
+                        <div>
+                            <div class="loc-name" id="locTitle">Tampa / Orlando, Florida</div>
+                            <div class="loc-sub" id="locSubtitle">USA · "Sinkhole Alley" — Floridan Limestone Karst</div>
+                        </div>
+                        <div class="loc-coords" id="locCoordsBadge">28.5°N, 81.4°W</div>
+                    </div>
+
+                    <!-- Susceptibility Gauge + Risk Tier -->
+                    <div class="gauge-row">
+                        <div class="gauge-wrap">
+                            <svg viewBox="0 0 110 110">
+                                <circle class="gauge-bg" cx="55" cy="55" r="46"></circle>
+                                <circle class="gauge-fill" id="gaugeCircle" cx="55" cy="55" r="46"></circle>
+                            </svg>
+                            <div class="gauge-center">
+                                <div class="gauge-value" id="scoreValue">78%</div>
+                                <div class="gauge-label">Susceptibility</div>
+                            </div>
+                        </div>
+                        <div class="risk-summary">
+                            <div class="tier-badge tier-critical" id="riskTierBadge">CRITICAL RISK</div>
+                            <div class="meta-kv">Collapse Type: <strong id="collapseTypeText">Cover-Collapse Karst</strong></div>
+                            <div class="meta-kv">Trigger Horizon: <strong id="triggerHorizonText">Imminent (Dec 2026 – Jan 2027)</strong></div>
+                            <div class="meta-kv">Est. Peak Date: <strong id="triggerDateText" style="color: var(--risk-color);">Calculating...</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Predicted Sinkhole Dimensions -->
+                    <div>
+                        <div class="section-subhead" style="margin-bottom:7px;">Predicted Sinkhole Dimensions</div>
+                        <div class="dim-grid">
+                            <div class="dim-card">
+                                <span class="dim-label">Diameter</span>
+                                <span class="dim-value" id="dimDiameter">18–32 m</span>
+                            </div>
+                            <div class="dim-card">
+                                <span class="dim-label">Depth</span>
+                                <span class="dim-value" id="dimDepth">10–19 m</span>
+                            </div>
+                            <div class="dim-card">
+                                <span class="dim-label">Volume</span>
+                                <span class="dim-value" id="dimVolume">3,240 m³</span>
+                            </div>
+                            <div class="dim-scale">
+                                <span>Real-World Scale:</span>
+                                <strong id="dimScaleText">≈ 2.5 city buses wide</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Driver Breakdown -->
+                    <div class="drivers-box">
+                        <div class="section-subhead">Risk Driver Breakdown</div>
+                        <div class="driver-row">
+                            <span class="driver-name">Bedrock Geology</span>
+                            <div class="driver-track"><div class="driver-bar" id="drvGeoBar" style="width:70%"></div></div>
+                            <span class="driver-pct" id="drvGeoPct">32%</span>
+                        </div>
+                        <div class="driver-row">
+                            <span class="driver-name">Groundwater Drop</span>
+                            <div class="driver-track"><div class="driver-bar" id="drvGwBar" style="width:50%"></div></div>
+                            <span class="driver-pct" id="drvGwPct">22%</span>
+                        </div>
+                        <div class="driver-row">
+                            <span class="driver-name">Rainfall Surge</span>
+                            <div class="driver-track"><div class="driver-bar" id="drvRainBar" style="width:45%"></div></div>
+                            <span class="driver-pct" id="drvRainPct">18%</span>
+                        </div>
+                        <div class="driver-row">
+                            <span class="driver-name">InSAR Subsidence</span>
+                            <div class="driver-track"><div class="driver-bar" id="drvInsarBar" style="width:40%"></div></div>
+                            <span class="driver-pct" id="drvInsarPct">16%</span>
+                        </div>
+                        <div class="driver-row">
+                            <span class="driver-name">Urban / Pipe Load</span>
+                            <div class="driver-track"><div class="driver-bar" id="drvUrbanBar" style="width:30%"></div></div>
+                            <span class="driver-pct" id="drvUrbanPct">12%</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Geological & Environmental Parameter Sliders -->
+            <section class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span class="dot" style="background:#10b981; box-shadow:0 0 8px #10b981;"></span>
+                        <span>Geological &amp; Environmental Parameters</span>
+                    </div>
+                </div>
+                <div class="sliders-body">
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="geologySelect">Bedrock / Subsurface Geology</label>
+                        </div>
+                        <select id="geologySelect" class="select-control" style="max-width:none; width:100%;">
+                            <option value="limestone">Limestone Karst</option>
+                            <option value="evaporite">Salt / Gypsum Evaporite</option>
+                            <option value="volcanic">Volcanic Ash / Tuff</option>
+                            <option value="alluvial">Alluvial Karst</option>
+                            <option value="urban_fill">Urban Fill / Aging Pipes</option>
+                            <option value="granite">Granite / Basalt (Low Solubility)</option>
+                        </select>
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="sliderOverburden">Overburden Thickness</label>
+                            <span class="param-val" id="valOverburden">18 m</span>
+                        </div>
+                        <input id="sliderOverburden" type="range" min="2" max="45" step="1" value="18">
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="sliderGroundwater">Groundwater Drawdown</label>
+                            <span class="param-val" id="valGroundwater">4.6 m/yr</span>
+                        </div>
+                        <input id="sliderGroundwater" type="range" min="0" max="6" step="0.1" value="4.6">
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="sliderRainfall">Extreme Rainfall / Flood Surge</label>
+                            <span class="param-val" id="valRainfall">175 mm</span>
+                        </div>
+                        <input id="sliderRainfall" type="range" min="0" max="300" step="5" value="175">
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="sliderInsar">InSAR Subsidence Rate</label>
+                            <span class="param-val" id="valInsar">38 mm/yr</span>
+                        </div>
+                        <input id="sliderInsar" type="range" min="0" max="60" step="1" value="38">
+                    </div>
+
+                    <div class="param-group">
+                        <div class="param-label-row">
+                            <label class="param-label" for="sliderUrban">Urban Load &amp; Aging Pipe Risk</label>
+                            <span class="param-val" id="valUrban">88%</span>
+                        </div>
+                        <input id="sliderUrban" type="range" min="0" max="100" step="1" value="88">
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- =========================================================================
+         CUSTOM LOCATION MODAL
+         ========================================================================= -->
+    <div id="customModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+        <div class="modal-card">
+            <h2 id="customModalTitle" class="modal-title">Model Custom Location</h2>
+            <p class="modal-desc">Enter any country, city, and local area to run a geological susceptibility &amp; sinkhole dimension scenario.</p>
+            <div>
+                <label class="param-label" style="display:block; margin-bottom:4px; font-size:0.72rem;" for="inputCountry">Country</label>
+                <input id="inputCountry" class="text-input" type="text" placeholder="e.g. Spain, Brazil, India">
+            </div>
+            <div>
+                <label class="param-label" style="display:block; margin-bottom:4px; font-size:0.72rem;" for="inputCity">City / Region</label>
+                <input id="inputCity" class="text-input" type="text" placeholder="e.g. Zaragoza, São Paulo, Lucknow">
+            </div>
+            <div>
+                <label class="param-label" style="display:block; margin-bottom:4px; font-size:0.72rem;" for="inputArea">Specific Area / District</label>
+                <input id="inputArea" class="text-input" type="text" placeholder="e.g. Old Quarter, River Basin, Industrial Zone">
+            </div>
+            <div class="modal-actions">
+                <button id="btnCancelCustom" class="btn" type="button">Cancel</button>
+                <button id="btnApplyCustom" class="btn btn-primary" type="button">Load Location</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Message -->
+    <div id="toast" class="toast">Location loaded</div>
+
+    <script>
+        /**
+         * TERRAVOID — Global Sinkhole Risk & Collapse Simulator
+         * Pure Vanilla JavaScript, HTML5 Canvas, and Geological Susceptibility Modeling.
+         */
+        (() => {
+            // =========================================================================
+            // 1. REAL-WORLD SINKHOLE HOTSPOT DATASET (14 LOCATIONS)
+            // =========================================================================
+            const HOTSPOTS = [
+                {
+                    id: 'usa_florida',
+                    country: 'USA',
+                    city: 'Tampa / Orlando, Florida',
+                    area: '"Sinkhole Alley" — Floridan Limestone Karst',
+                    lat: 28.54, lon: -81.38,
+                    geology: 'limestone',
+                    overburden: 18, groundwater: 4.6, rainfall: 175, insar: 38, urban: 88
+                },
+                {
+                    id: 'usa_kentucky',
+                    country: 'USA',
+                    city: 'Bowling Green, Kentucky',
+                    area: 'Mammoth Karst Belt',
+                    lat: 36.99, lon: -86.44,
+                    geology: 'limestone',
+                    overburden: 14, groundwater: 1.9, rainfall: 140, insar: 16, urban: 55
+                },
+                {
+                    id: 'turkey_konya',
+                    country: 'Turkey',
+                    city: 'Karapınar, Konya Basin',
+                    area: 'Severe Groundwater Drawdown Karst',
+                    lat: 37.71, lon: 33.55,
+                    geology: 'limestone',
+                    overburden: 28, groundwater: 5.4, rainfall: 65, insar: 46, urban: 32
+                },
+                {
+                    id: 'dead_sea',
+                    country: 'Israel / Jordan',
+                    city: 'Ein Gedi, Dead Sea Coast',
+                    area: 'Rapid Salt Evaporite Dissolution',
+                    lat: 31.46, lon: 35.39,
+                    geology: 'evaporite',
+                    overburden: 22, groundwater: 5.8, rainfall: 45, insar: 54, urban: 28
+                },
+                {
+                    id: 'china_leye',
+                    country: 'China',
+                    city: 'Leye, Guangxi',
+                    area: 'Giant Tiankeng Limestone Karst',
+                    lat: 24.78, lon: 106.56,
+                    geology: 'limestone',
+                    overburden: 38, groundwater: 2.4, rainfall: 245, insar: 28, urban: 25
+                },
+                {
+                    id: 'mexico_merida',
+                    country: 'Mexico',
+                    city: 'Mérida, Yucatán Peninsula',
+                    area: 'Coastal Limestone Cenote Karst',
+                    lat: 20.97, lon: -89.62,
+                    geology: 'limestone',
+                    overburden: 10, groundwater: 2.2, rainfall: 195, insar: 18, urban: 66
+                },
+                {
+                    id: 'guatemala_city',
+                    country: 'Guatemala',
+                    city: 'Zone 2, Guatemala City',
+                    area: 'Volcanic Pumice Ash & Urban Piping',
+                    lat: 14.65, lon: -90.51,
+                    geology: 'volcanic',
+                    overburden: 34, groundwater: 2.5, rainfall: 255, insar: 32, urban: 92
+                },
+                {
+                    id: 'malaysia_kl',
+                    country: 'Malaysia',
+                    city: 'Jalan Masjid India, Kuala Lumpur',
+                    area: 'Urbanized Limestone Karst',
+                    lat: 3.15, lon: 101.70,
+                    geology: 'limestone',
+                    overburden: 15, groundwater: 2.6, rainfall: 235, insar: 26, urban: 90
+                },
+                {
+                    id: 'france_orleans',
+                    country: 'France',
+                    city: "Val d'Orléans, Loire Basin",
+                    area: 'Flood-Triggered Alluvial Karst',
+                    lat: 47.90, lon: 1.91,
+                    geology: 'alluvial',
+                    overburden: 12, groundwater: 1.6, rainfall: 155, insar: 14, urban: 58
+                },
+                {
+                    id: 'italy_naples',
+                    country: 'Italy',
+                    city: 'Naples / Apulia',
+                    area: 'Volcanic Tuff & Underground Cavities',
+                    lat: 40.85, lon: 14.27,
+                    geology: 'volcanic',
+                    overburden: 18, groundwater: 1.8, rainfall: 135, insar: 25, urban: 86
+                },
+                {
+                    id: 'russia_berezniki',
+                    country: 'Russia',
+                    city: 'Berezniki, Perm Krai',
+                    area: 'Evaporite / Potash Mine Subsidence',
+                    lat: 59.41, lon: 56.82,
+                    geology: 'evaporite',
+                    overburden: 36, groundwater: 4.5, rainfall: 90, insar: 52, urban: 64
+                },
+                {
+                    id: 'uk_ripon',
+                    country: 'UK',
+                    city: 'Ripon, North Yorkshire',
+                    area: 'Gypsum Karst Dissolution',
+                    lat: 54.14, lon: -1.52,
+                    geology: 'evaporite',
+                    overburden: 13, groundwater: 2.1, rainfall: 130, insar: 21, urban: 54
+                },
+                {
+                    id: 'japan_fukuoka',
+                    country: 'Japan',
+                    city: 'Fukuoka / Yashio, Saitama',
+                    area: 'Urban Subsurface Pipe Erosion',
+                    lat: 33.59, lon: 130.40,
+                    geology: 'urban_fill',
+                    overburden: 15, groundwater: 1.9, rainfall: 185, insar: 23, urban: 94
+                },
+                {
+                    id: 'india_meghalaya',
+                    country: 'India',
+                    city: 'Meghalaya / Joshimath',
+                    area: 'Karst & Mountain Subsidence Zone',
+                    lat: 25.47, lon: 91.37,
+                    geology: 'limestone',
+                    overburden: 24, groundwater: 2.7, rainfall: 285, insar: 38, urban: 62
+                }
+            ];
+
+            // Documented Real-World Historical Sinkhole Incidents (for proximity & size calibration)
+            const HISTORICAL_RECORDS = [
+                { id: 'hist_wp1981', year: 1981, place: 'Winter Park, Florida (USA)', lat: 28.59, lon: -81.35, diamM: 98, depthM: 33, geology: 'limestone', trigger: 'Severe drought & aquifer drawdown' },
+                { id: 'hist_guat2010', year: 2010, place: 'Zone 2, Guatemala City', lat: 14.65, lon: -90.51, diamM: 20, depthM: 30, geology: 'volcanic', trigger: 'Tropical Storm Agatha + burst sewer' },
+                { id: 'hist_fuk2016', year: 2016, place: 'Hakata Station, Fukuoka (Japan)', lat: 33.59, lon: 130.42, diamM: 30, depthM: 15, geology: 'urban_fill', trigger: 'Subway tunneling & groundwater inflow' },
+                { id: 'hist_kl2024', year: 2024, place: 'Jalan Masjid India, Kuala Lumpur', lat: 3.15, lon: 101.70, diamM: 8, depthM: 8, geology: 'limestone', trigger: 'Urban limestone karst & pipe erosion' },
+                { id: 'hist_ber2007', year: 2007, place: 'Berezniki Potash Mine (Russia)', lat: 59.41, lon: 56.82, diamM: 200, depthM: 80, geology: 'evaporite', trigger: 'Flooded potash evaporite mine collapse' },
+                { id: 'hist_konya2021', year: 2021, place: 'Karapınar, Konya Basin (Turkey)', lat: 37.71, lon: 33.55, diamM: 37, depthM: 12, geology: 'limestone', trigger: 'Agricultural groundwater over-extraction' },
+                { id: 'hist_deadsea', year: 2015, place: 'Ein Gedi, Dead Sea (Israel)', lat: 31.46, lon: 35.39, diamM: 25, depthM: 14, geology: 'evaporite', trigger: 'Receding sea level dissolving salt layer' },
+                { id: 'hist_ripon2014', year: 2014, place: 'Ripon, North Yorkshire (UK)', lat: 54.14, lon: -1.52, diamM: 10, depthM: 9, geology: 'evaporite', trigger: 'Permian gypsum karst dissolution' },
+                { id: 'hist_ky2014', year: 2014, place: 'Corvette Museum, Bowling Green (USA)', lat: 36.99, lon: -86.44, diamM: 12, depthM: 9, geology: 'limestone', trigger: 'Cavern roof collapse in Mammoth Karst' },
+                { id: 'hist_yashio2025', year: 2025, place: 'Yashio, Saitama (Japan)', lat: 35.82, lon: 139.84, diamM: 40, depthM: 15, geology: 'urban_fill', trigger: 'Corroded deep sewage main rupture' }
+            ];
+
+            // Geology Physics Coefficients
+            const GEOLOGY_PROFILES = {
+                limestone: {
+                    name: 'Limestone Karst',
+                    baseRisk: 34,
+                    diameterMult: 1.15,
+                    depthMult: 1.12,
+                    collapseType: 'Cover-Collapse Karst',
+                    rockColor: '#1e293b',
+                    rockAccent: '#334155'
+                },
+                evaporite: {
+                    name: 'Salt / Gypsum Evaporite',
+                    baseRisk: 40,
+                    diameterMult: 1.28,
+                    depthMult: 1.22,
+                    collapseType: 'Evaporite Dissolution',
+                    rockColor: '#27243b',
+                    rockAccent: '#43386b'
+                },
+                volcanic: {
+                    name: 'Volcanic Ash / Tuff',
+                    baseRisk: 30,
+                    diameterMult: 0.92,
+                    depthMult: 1.35,
+                    collapseType: 'Piping & Cavity Roof Collapse',
+                    rockColor: '#2a1d2e',
+                    rockAccent: '#4a3152'
+                },
+                alluvial: {
+                    name: 'Alluvial Karst',
+                    baseRisk: 28,
+                    diameterMult: 1.0,
+                    depthMult: 0.85,
+                    collapseType: 'Alluvial Cover Suffosion',
+                    rockColor: '#1f2925',
+                    rockAccent: '#34473f'
+                },
+                urban_fill: {
+                    name: 'Urban Fill / Aging Pipes',
+                    baseRisk: 25,
+                    diameterMult: 0.85,
+                    depthMult: 0.8,
+                    collapseType: 'Subsurface Utility & Fill Ravelling',
+                    rockColor: '#25262b',
+                    rockAccent: '#3d4047'
+                },
+                granite: {
+                    name: 'Granite / Basalt (Low Solubility)',
+                    baseRisk: 5,
+                    diameterMult: 0.35,
+                    depthMult: 0.35,
+                    collapseType: 'Localized Fracture / Fill Settlement',
+                    rockColor: '#1b1f24',
+                    rockAccent: '#2c323b'
+                }
+            };
+
+            // Stylized World Continent & Country Outlines (Lon, Lat pairs)
+            const CONTINENTS = [
+                // North America (Canada, USA, Mexico, Central America)
+                [[-168,66],[-156,71],[-132,69],[-110,70],[-94,69],[-84,65],[-78,52],[-64,47],[-60,46],[-67,44],[-71,41],[-75,35],[-80,25],[-82,27],[-88,21],[-91,18],[-87,16],[-83,9],[-79,8],[-84,11],[-90,14],[-96,16],[-105,20],[-110,24],[-112,29],[-117,32],[-124,40],[-125,49],[-138,59],[-154,58],[-165,61]],
+                // Greenland & Iceland
+                [[-52,60],[-42,60],[-22,70],[-18,81],[-44,83],[-68,76],[-56,66]],
+                [[-24,64],[-14,64],[-13,66],[-22,66]],
+                // South America
+                [[-79,9],[-72,12],[-62,10],[-50,0],[-35,-6],[-38,-14],[-41,-22],[-48,-28],[-53,-34],[-62,-39],[-66,-46],[-68,-54],[-74,-50],[-72,-35],[-71,-18],[-81,-5],[-78,2]],
+                // Western & Central Europe (Iberia, France, Italy, Germany, Scandinavia)
+                [[-10,36],[-9,43],[-2,43],[-5,48],[2,51],[6,53],[8,54],[10,58],[5,61],[11,64],[15,69],[25,71],[30,70],[28,60],[22,60],[18,56],[14,54],[10,54],[8,47],[5,43],[7,44],[12,45],[14,41],[18,40],[15,38],[12,43],[5,43],[0,39],[-5,36]],
+                // UK & Ireland
+                [[-6,50],[1,51],[1,53],[-2,58],[-6,58],[-6,54]],
+                [[-10,52],[-6,52],[-6,55],[-10,55]],
+                // Africa (North, West, Horn, Southern)
+                [[-17,15],[-13,28],[-6,36],[1,37],[10,37],[12,33],[20,32],[25,32],[32,31],[34,27],[43,12],[51,12],[49,6],[41,-2],[40,-15],[35,-25],[28,-33],[18,-34],[15,-23],[12,-6],[9,4],[3,6],[-8,5],[-16,11]],
+                // Madagascar
+                [[44,-25],[47,-25],[50,-13],[47,-13],[44,-19]],
+                // Middle East & Arabian Peninsula
+                [[26,41],[35,36],[36,32],[48,30],[56,26],[59,22],[54,16],[44,13],[36,28],[28,36]],
+                // Russia & Northern Eurasia
+                [[28,60],[30,70],[42,67],[58,68],[62,69],[82,73],[105,76],[135,72],[155,70],[172,66],[162,56],[142,54],[136,44],[129,42],[118,49],[88,50],[73,54],[60,55],[52,46],[40,42],[28,41]],
+                // South Asia (India Peninsula, Sri Lanka & Bay of Bengal / Arabian Sea coast)
+                [[66,25],[68,23],[71,21],[73,18],[75,14],[77,8],[80,10],[80,14],[82,17],[87,22],[89,22],[92,21],[91,26],[84,27],[78,30],[74,34],[70,30]],
+                [[80,6],[82,7],[81,9],[80,8]],
+                // Southeast Asia & Indochina
+                [[92,21],[97,17],[100,14],[103,7],[101,3],[104,1],[105,10],[109,13],[107,20],[102,22],[96,25]],
+                // East Asia (China, Korean Peninsula)
+                [[102,22],[107,20],[110,21],[117,24],[120,27],[122,31],[120,37],[124,40],[126,35],[129,35],[129,40],[136,44],[129,42],[118,49],[100,42],[88,46],[79,36],[84,27],[91,26]],
+                // Japan
+                [[130,31],[133,33],[136,34],[139,35],[141,38],[145,44],[141,45],[138,39],[132,34]],
+                // Maritime SE Asia (Sumatra, Java, Borneo, Sulawesi, Philippines)
+                [[95,5],[100,0],[105,-6],[106,-6],[114,-8],[115,-7],[106,-5],[102,1]],
+                [[109,1],[117,4],[118,-3],[112,-3]],
+                [[119,1],[125,1],[122,-5],[119,-3]],
+                [[120,18],[122,14],[126,7],[122,6],[120,13]],
+                // Australia & Tasmania
+                [[114,-22],[122,-17],[131,-12],[136,-12],[142,-11],[145,-16],[149,-20],[153,-28],[150,-37],[140,-38],[131,-32],[122,-34],[115,-34],[113,-26]],
+                [[145,-41],[148,-41],[148,-43],[145,-43]],
+                // New Zealand
+                [[167,-46],[172,-43],[178,-37],[174,-35],[170,-42]]
+            ];
+
+            // Subtle regional / country divider lines for clear diagram readability
+            const COUNTRY_DIVIDERS = [
+                // North America borders (US-Canada, US-Mexico)
+                [[-141,60],[-125,49],[-95,49],[-83,46]],
+                [[-117,32.5],[-111,31.3],[-105,29.5],[-97,26]],
+                // South America internal divisions
+                [[-70,10],[-74,4],[-76,-4],[-70,-18]],
+                [[-58,-16],[-54,-25],[-58,-34]],
+                // Europe internal divisions
+                [[-9,43],[-3,43],[2,47],[7,47],[14,47],[15,54]],
+                [[10,58],[14,56],[18,60],[22,66]],
+                // Africa internal divisions
+                [[-13,22],[12,18],[25,22],[32,22]],
+                [[12,13],[14,4],[24,4],[34,3],[30,-15],[22,-22]],
+                // Asia & India sub-region dividers
+                [[68,24],[74,34],[79,30],[88,27],[92,24]],
+                [[88,27],[98,27],[102,22]],
+                [[102,42],[105,32],[112,23]]
+            ];
+
+            // =========================================================================
+            // 2. APPLICATION STATE
+            // =========================================================================
+            const state = {
+                selectedId: HOTSPOTS[0].id,
+                location: {
+                    country: HOTSPOTS[0].country,
+                    city: HOTSPOTS[0].city,
+                    area: HOTSPOTS[0].area,
+                    lat: HOTSPOTS[0].lat,
+                    lon: HOTSPOTS[0].lon,
+                    isCustom: false
+                },
+                params: {
+                    geology: HOTSPOTS[0].geology,
+                    overburden: HOTSPOTS[0].overburden,
+                    groundwater: HOTSPOTS[0].groundwater,
+                    rainfall: HOTSPOTS[0].rainfall,
+                    insar: HOTSPOTS[0].insar,
+                    urban: HOTSPOTS[0].urban
+                },
+                prediction: {
+                    score: 0,
+                    tier: 'CRITICAL',
+                    diamMin: 10,
+                    diamMax: 20,
+                    depthMin: 6,
+                    depthMax: 12,
+                    volume: 1000,
+                    scaleText: '',
+                    collapseType: '',
+                    horizon: '',
+                    exactDate: '',
+                    drivers: { geo: 20, gw: 20, rain: 20, insar: 20, urban: 20 }
+                },
+                // Live API & Colab ML Backend state
+                liveData: {
+                    lastSync: null,
+                    rainfall7d: null,
+                    soilMoisture: null,
+                    seismicCount: 0,
+                    maxMag: 0,
+                    macrostratUnit: null,
+                    macrostratLith: null,
+                    colabUrl: 'https://grateful-andale-tagged-reaches.trycloudflare.com',
+                    colabPrediction: null
+                },
+                // Map hover state
+                hoverLatLon: null,
+                time: 0,
+                // Subsurface collapse simulation state
+                sim: {
+                    phase: 'idle', // 'idle' | 'triggering' | 'collapsing' | 'collapsed'
+                    progress: 0,   // 0..1 collapse progress
+                    waterDrop: 0,  // animated extra drop during trigger
+                    rainDrops: [],
+                    ravelParticles: [],
+                    cracks: []
+                }
+            };
+
+            // =========================================================================
+            // 3. DOM REFERENCES
+            // =========================================================================
+            const hotspotSelect = document.getElementById('hotspotSelect');
+            const btnOpenCustom = document.getElementById('btnOpenCustom');
+            const customModal = document.getElementById('customModal');
+            const btnCancelCustom = document.getElementById('btnCancelCustom');
+            const btnApplyCustom = document.getElementById('btnApplyCustom');
+            const inputCountry = document.getElementById('inputCountry');
+            const inputCity = document.getElementById('inputCity');
+            const inputArea = document.getElementById('inputArea');
+            const toastEl = document.getElementById('toast');
+
+            const worldMapCanvas = document.getElementById('worldMapCanvas');
+            const mapCtx = worldMapCanvas.getContext('2d');
+            const mapContainer = document.getElementById('mapContainer');
+            const mapCoordsReadout = document.getElementById('mapCoordsReadout');
+
+            const subsurfaceCanvas = document.getElementById('subsurfaceCanvas');
+            const subCtx = subsurfaceCanvas.getContext('2d');
+            const simContainer = document.getElementById('simContainer');
+            const btnSimulate = document.getElementById('btnSimulate');
+            const btnResetSim = document.getElementById('btnResetSim');
+
+            // Dashboard elements
+            const locTitle = document.getElementById('locTitle');
+            const locSubtitle = document.getElementById('locSubtitle');
+            const locCoordsBadge = document.getElementById('locCoordsBadge');
+            const gaugeCircle = document.getElementById('gaugeCircle');
+            const scoreValue = document.getElementById('scoreValue');
+            const riskTierBadge = document.getElementById('riskTierBadge');
+            const collapseTypeText = document.getElementById('collapseTypeText');
+            const triggerHorizonText = document.getElementById('triggerHorizonText');
+            const triggerDateText = document.getElementById('triggerDateText');
+            const dimDiameter = document.getElementById('dimDiameter');
+            const dimDepth = document.getElementById('dimDepth');
+            const dimVolume = document.getElementById('dimVolume');
+            const dimScaleText = document.getElementById('dimScaleText');
+
+            const drvGeoBar = document.getElementById('drvGeoBar');
+            const drvGwBar = document.getElementById('drvGwBar');
+            const drvRainBar = document.getElementById('drvRainBar');
+            const drvInsarBar = document.getElementById('drvInsarBar');
+            const drvUrbanBar = document.getElementById('drvUrbanBar');
+            const drvGeoPct = document.getElementById('drvGeoPct');
+            const drvGwPct = document.getElementById('drvGwPct');
+            const drvRainPct = document.getElementById('drvRainPct');
+            const drvInsarPct = document.getElementById('drvInsarPct');
+            const drvUrbanPct = document.getElementById('drvUrbanPct');
+
+            // Parameter inputs
+            const geologySelect = document.getElementById('geologySelect');
+            const sliderOverburden = document.getElementById('sliderOverburden');
+            const sliderGroundwater = document.getElementById('sliderGroundwater');
+            const sliderRainfall = document.getElementById('sliderRainfall');
+            const sliderInsar = document.getElementById('sliderInsar');
+            const sliderUrban = document.getElementById('sliderUrban');
+
+            const valOverburden = document.getElementById('valOverburden');
+            const valGroundwater = document.getElementById('valGroundwater');
+            const valRainfall = document.getElementById('valRainfall');
+            const valInsar = document.getElementById('valInsar');
+            const valUrban = document.getElementById('valUrban');
+
+            // Live API & Historical UI elements
+            const btnSyncLive = document.getElementById('btnSyncLive');
+            const syncBtnLabel = document.getElementById('syncBtnLabel');
+            const lastSyncReadout = document.getElementById('lastSyncReadout');
+            const modelStatusTag = document.getElementById('modelStatusTag');
+            const pillMeteo = document.getElementById('pillMeteo');
+            const pillUsgs = document.getElementById('pillUsgs');
+            const pillMacro = document.getElementById('pillMacro');
+            const valLiveRain = document.getElementById('valLiveRain');
+            const valLiveSoil = document.getElementById('valLiveSoil');
+            const valLiveQuakes = document.getElementById('valLiveQuakes');
+            const valLiveMaxMag = document.getElementById('valLiveMaxMag');
+            const valLiveLith = document.getElementById('valLiveLith');
+            const valLiveUnit = document.getElementById('valLiveUnit');
+            const pillTerraCore = document.getElementById('pillTerraCore');
+            const aiStatusText = document.getElementById('aiStatusText');
+            const btnConnectColab = document.getElementById('btnConnectColab');
+            const historicalList = document.getElementById('historicalList');
+
+            // =========================================================================
+            // 4. GEOLOGICAL SUSCEPTIBILITY & DIMENSION MODEL
+            // =========================================================================
+            function estimateTriggerTimeline(score, p) {
+                const now = new Date();
+                const addDays = (base, days) => new Date(base.getTime() + Math.round(days) * 86400000);
+                const fmtExact = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                const fmtMonthYr = (d) => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
+                // Hydrological & subsidence acceleration factor (0..1)
+                const accel = Math.min(1, Math.max(0,
+                    (p.insar / 60) * 0.45 +
+                    (p.groundwater / 6) * 0.30 +
+                    (p.rainfall / 300) * 0.25
+                ));
+
+                if (score >= 78) {
+                    // Critical: 4 to 85 days out
+                    const norm = Math.min(1, Math.max(0, (score - 78) / 21));
+                    const daysOut = Math.max(4, Math.round(85 - norm * 62 - accel * 19));
+                    const peak = addDays(now, daysOut);
+                    const winStart = addDays(now, Math.max(2, daysOut - Math.max(5, Math.round(daysOut * 0.28))));
+                    const winEnd = addDays(now, daysOut + Math.max(7, Math.round(daysOut * 0.35)));
+                    const startMY = fmtMonthYr(winStart);
+                    const endMY = fmtMonthYr(winEnd);
+                    return {
+                        horizon: startMY === endMY ? `Imminent (${startMY})` : `Imminent (${startMY} – ${endMY})`,
+                        exactDate: `${fmtExact(peak)} (~${daysOut}d)`
+                    };
+                }
+
+                if (score >= 58) {
+                    // Elevated: 3.5 to 20 months out
+                    const norm = Math.min(1, Math.max(0, (score - 58) / 20));
+                    const monthsOut = Math.max(3.5, 20 - norm * 12.5 - accel * 4);
+                    const daysOut = Math.round(monthsOut * 30.4);
+                    const peak = addDays(now, daysOut);
+                    const winStart = addDays(now, Math.max(60, daysOut - 65));
+                    const winEnd = addDays(now, daysOut + 75);
+                    return {
+                        horizon: `Short-Term (${fmtMonthYr(winStart)} – ${fmtMonthYr(winEnd)})`,
+                        exactDate: `Est. ${fmtExact(peak)}`
+                    };
+                }
+
+                if (score >= 35) {
+                    // Moderate: 2 to 8 years out
+                    const norm = Math.min(1, Math.max(0, (score - 35) / 23));
+                    const yearsOut = Math.max(2, 8 - norm * 4.8 - accel * 1.2);
+                    const peak = addDays(now, yearsOut * 365.25);
+                    const startYr = peak.getFullYear() - 1;
+                    const endYr = peak.getFullYear() + 1;
+                    return {
+                        horizon: `Medium-Term (${startYr} – ${endYr})`,
+                        exactDate: `Est. ${fmtMonthYr(peak)}`
+                    };
+                }
+
+                // Low Risk: 12+ years out
+                const yrs = Math.round(12 + ((35 - score) / 35) * 18);
+                const futureYr = now.getFullYear() + yrs;
+                return {
+                    horizon: `Long-Term (${futureYr}+)`,
+                    exactDate: `Stable Beyond ${futureYr}`
+                };
+            }
+
+            function computeModelForParams(p, useLiveContext = true) {
+                const geo = GEOLOGY_PROFILES[p.geology] || GEOLOGY_PROFILES.limestone;
+
+                // Component raw scores (weighted)
+                const cGeo = geo.baseRisk;                                // 5..40
+                const cGw = (p.groundwater / 6) * 22;                     // 0..22
+                const cRain = (p.rainfall / 300) * 16;                    // 0..16
+                const cInsar = (p.insar / 60) * 18;                       // 0..18
+                const cUrban = (p.urban / 100) * 14;                      // 0..14
+
+                // Moderate overburden (10–25m) is peak cover-collapse risk
+                const obFactor = p.overburden < 8 ? 0.92 : p.overburden > 32 ? 0.95 : 1.05;
+                // Optional live USGS seismic destabilization bonus (only for active target)
+                const seismicBonus = (useLiveContext && state.liveData.maxMag >= 2.5)
+                    ? Math.min(8, (state.liveData.maxMag - 2.0) * 2.2)
+                    : 0;
+                const rawSum = (cGeo + cGw + cRain + cInsar + cUrban) * obFactor + seismicBonus;
+                let score = Math.max(4, Math.min(99, Math.round(rawSum)));
+
+                // If connected to live GeoPulse AI backend, override active target only
+                const ml = useLiveContext ? state.liveData.colabPrediction : null;
+                if (ml && typeof ml.susceptibility_score === 'number') {
+                    score = Math.max(1, Math.min(99, Math.round(ml.susceptibility_score)));
+                }
+
+                // Risk tier classification & colors
+                let tier = 'LOW';
+                let tierColor = '#10b981';
+                let tierClass = 'tier-low';
+                if (score >= 78) {
+                    tier = 'CRITICAL';
+                    tierColor = '#ef4444';
+                    tierClass = 'tier-critical';
+                } else if (score >= 58) {
+                    tier = 'ELEVATED';
+                    tierColor = '#f59e0b';
+                    tierClass = 'tier-elevated';
+                } else if (score >= 35) {
+                    tier = 'MODERATE';
+                    tierColor = '#22d3ee';
+                    tierClass = 'tier-moderate';
+                }
+
+                const timeline = estimateTriggerTimeline(score, p);
+
+                // Predicted crater dimensions
+                let baseDiam = (5.5 + p.overburden * 0.65 + p.groundwater * 2.2 + p.insar * 0.18) * geo.diameterMult;
+                let baseDepth = (2.8 + p.overburden * 0.46 + p.groundwater * 1.15) * geo.depthMult;
+
+                if (ml && typeof ml.predicted_diameter_m === 'number') {
+                    baseDiam = Math.max(2, ml.predicted_diameter_m);
+                }
+                if (ml && typeof ml.predicted_depth_m === 'number') {
+                    baseDepth = Math.max(1.5, ml.predicted_depth_m);
+                }
+                const horizon = (ml && typeof ml.trigger_horizon === 'string' && ml.trigger_horizon)
+                    ? ml.trigger_horizon
+                    : timeline.horizon;
+                const exactDate = (ml && typeof ml.estimated_peak_date === 'string' && ml.estimated_peak_date)
+                    ? ml.estimated_peak_date
+                    : timeline.exactDate;
+
+                const diamMin = Math.max(2, Math.round(baseDiam * 0.78));
+                const diamMax = Math.max(diamMin + 2, Math.round(baseDiam * 1.24));
+                const depthMin = Math.max(1, Math.round(baseDepth * 0.78));
+                const depthMax = Math.max(depthMin + 1, Math.round(baseDepth * 1.22));
+
+                const avgR = (diamMin + diamMax) / 4;
+                const avgD = (depthMin + depthMax) / 2;
+                const volume = Math.round(Math.PI * avgR * avgR * avgD * 0.65);
+
+                const avgDiam = (diamMin + diamMax) / 2;
+                let scaleText = '≈ 1 compact car wide';
+                if (avgDiam >= 60) scaleText = '≈ full city intersection / stadium';
+                else if (avgDiam >= 35) scaleText = '≈ 3+ city buses wide';
+                else if (avgDiam >= 20) scaleText = '≈ 2 city buses wide';
+                else if (avgDiam >= 10) scaleText = '≈ 2-lane road width';
+                else if (avgDiam >= 5) scaleText = '≈ 1 delivery truck wide';
+
+                const totalC = Math.max(1, cGeo + cGw + cRain + cInsar + cUrban);
+                const drivers = {
+                    geo: Math.round((cGeo / totalC) * 100),
+                    gw: Math.round((cGw / totalC) * 100),
+                    rain: Math.round((cRain / totalC) * 100),
+                    insar: Math.round((cInsar / totalC) * 100),
+                    urban: Math.round((cUrban / totalC) * 100)
+                };
+
+                return {
+                    score,
+                    tier,
+                    tierColor,
+                    tierClass,
+                    diamMin,
+                    diamMax,
+                    depthMin,
+                    depthMax,
+                    volume,
+                    scaleText,
+                    collapseType: geo.collapseType,
+                    horizon,
+                    exactDate,
+                    drivers
+                };
+            }
+
+            // Compute each hotspot's own independent risk tier & glow color for the map
+            function getHotspotRisk(h) {
+                let score;
+                if (h.id === state.selectedId && typeof state.prediction.score === 'number' && state.prediction.score > 0) {
+                    score = state.prediction.score;
+                } else if (typeof h.liveScore === 'number') {
+                    score = h.liveScore;
+                } else {
+                    score = computeModelForParams(h, false).score;
+                }
+
+                if (score >= 78) return { score, tier: 'CRITICAL', color: '#ef4444' };
+                if (score >= 58) return { score, tier: 'ELEVATED', color: '#f59e0b' };
+                if (score >= 35) return { score, tier: 'MODERATE', color: '#22d3ee' };
+                return { score, tier: 'LOW', color: '#10b981' };
+            }
+
+            function formatCoords(lat, lon) {
+                const ns = lat >= 0 ? 'N' : 'S';
+                const ew = lon >= 0 ? 'E' : 'W';
+                return `${Math.abs(lat).toFixed(1)}°${ns}, ${Math.abs(lon).toFixed(1)}°${ew}`;
+            }
+
+            function haversineKm(lat1, lon1, lat2, lon2) {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) ** 2 +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+            }
+
+            function updateRiskGlowTheme(pred) {
+                const root = document.documentElement;
+                let glow = 'rgba(34, 211, 238, 0.40)';
+                let soft = 'rgba(34, 211, 238, 0.14)';
+                if (pred.tier === 'CRITICAL') {
+                    glow = 'rgba(239, 68, 68, 0.50)';
+                    soft = 'rgba(239, 68, 68, 0.16)';
+                } else if (pred.tier === 'ELEVATED') {
+                    glow = 'rgba(245, 158, 11, 0.44)';
+                    soft = 'rgba(245, 158, 11, 0.15)';
+                } else if (pred.tier === 'LOW') {
+                    glow = 'rgba(16, 185, 129, 0.42)';
+                    soft = 'rgba(16, 185, 129, 0.14)';
+                }
+                root.style.setProperty('--risk-color', pred.tierColor);
+                root.style.setProperty('--risk-glow', glow);
+                root.style.setProperty('--risk-glow-soft', soft);
+                document.body.classList.toggle('risk-critical', pred.tier === 'CRITICAL');
+            }
+
+            function renderHistoricalRecords() {
+                const sorted = HISTORICAL_RECORDS
+                    .map(rec => ({
+                        ...rec,
+                        distKm: haversineKm(state.location.lat, state.location.lon, rec.lat, rec.lon)
+                    }))
+                    .sort((a, b) => a.distKm - b.distKm);
+
+                historicalList.innerHTML = sorted.map(rec => `
+                    <div class="history-card" data-hist-id="${rec.id}">
+                        <div class="history-top">
+                            <span class="history-place">${rec.place} (${rec.year})</span>
+                            <span class="history-dist">${rec.distKm < 10 ? '<10 km' : Math.round(rec.distKm).toLocaleString() + ' km'}</span>
+                        </div>
+                        <div class="history-dims">Ø ${rec.diamM} m · Depth ${rec.depthM} m · ${rec.geology.replace('_', ' ')}</div>
+                        <div class="history-cause">${rec.trigger}</div>
+                    </div>
+                `).join('');
+
+                historicalList.querySelectorAll('.history-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        const rec = HISTORICAL_RECORDS.find(r => r.id === card.dataset.histId);
+                        if (!rec) return;
+                        state.selectedId = 'custom';
+                        state.location = {
+                            country: 'Historical Record',
+                            city: rec.place,
+                            area: `${rec.year} — ${rec.trigger}`,
+                            lat: rec.lat,
+                            lon: rec.lon,
+                            isCustom: true
+                        };
+                        state.params.geology = rec.geology;
+                        geologySelect.value = rec.geology;
+                        state.liveData.colabPrediction = null;
+                        hotspotSelect.value = 'custom';
+                        resetTerrainSimulation();
+                        recalculateAndRenderUI();
+                        syncLiveAPIs();
+                        showToast(`Inspecting ${rec.place} (${rec.year})`);
+                    });
+                });
+            }
+
+            function recalculateAndRenderUI() {
+                const pred = computeModelForParams(state.params, true);
+                state.prediction = pred;
+
+                // Cache synced/updated score on the active hotspot so its map glow stays accurate
+                const activeHotspot = HOTSPOTS.find(item => item.id === state.selectedId);
+                if (activeHotspot) {
+                    activeHotspot.liveScore = pred.score;
+                    if (state.liveData.colabPrediction) {
+                        activeHotspot.livePrediction = state.liveData.colabPrediction;
+                    }
+                }
+
+                updateRiskGlowTheme(pred);
+
+                // Update Location Banner
+                locTitle.textContent = state.location.city;
+                locSubtitle.textContent = `${state.location.country} · ${state.location.area}`;
+                locCoordsBadge.textContent = formatCoords(state.location.lat, state.location.lon);
+
+                // Update Circular Gauge
+                const circumference = 289;
+                gaugeCircle.style.strokeDashoffset = String(circumference - (pred.score / 100) * circumference);
+                scoreValue.textContent = `${pred.score}%`;
+
+                // Update Risk Tier Badge & Meta
+                riskTierBadge.textContent = `${pred.tier} RISK`;
+                riskTierBadge.className = `tier-badge ${pred.tierClass}`;
+                collapseTypeText.textContent = pred.collapseType;
+                triggerHorizonText.textContent = pred.horizon;
+                triggerDateText.textContent = pred.exactDate;
+                // Update Model Status Badge
+                if (state.liveData.colabPrediction) {
+                    modelStatusTag.textContent = 'GEOPULSE AI LIVE';
+                    modelStatusTag.style.color = '#34d399';
+                } else if (state.liveData.lastSync) {
+                    modelStatusTag.textContent = 'LIVE API MODEL';
+                    modelStatusTag.style.color = '#22d3ee';
+                } else {
+                    modelStatusTag.textContent = 'LOCAL MODEL';
+                    modelStatusTag.style.color = '#94a3b8';
+                }
+
+                // Update Dimension Cards
+                dimDiameter.textContent = `${pred.diamMin}–${pred.diamMax} m`;
+                dimDepth.textContent = `${pred.depthMin}–${pred.depthMax} m`;
+                dimVolume.textContent = `${pred.volume.toLocaleString()} m³`;
+                dimScaleText.textContent = pred.scaleText;
+
+                // Update Driver Bars
+                const setBar = (barEl, pctEl, val) => {
+                    barEl.style.width = `${Math.min(100, val * 2.1)}%`;
+                    barEl.style.backgroundColor = pred.tierColor;
+                    pctEl.textContent = `${val}%`;
+                };
+                setBar(drvGeoBar, drvGeoPct, pred.drivers.geo);
+                setBar(drvGwBar, drvGwPct, pred.drivers.gw);
+                setBar(drvRainBar, drvRainPct, pred.drivers.rain);
+                setBar(drvInsarBar, drvInsarPct, pred.drivers.insar);
+                setBar(drvUrbanBar, drvUrbanPct, pred.drivers.urban);
+
+                renderHistoricalRecords();
+            }
+
+            function syncSlidersFromState() {
+                geologySelect.value = state.params.geology;
+                sliderOverburden.value = state.params.overburden;
+                sliderGroundwater.value = state.params.groundwater;
+                sliderRainfall.value = state.params.rainfall;
+                sliderInsar.value = state.params.insar;
+                sliderUrban.value = state.params.urban;
+
+                valOverburden.textContent = `${state.params.overburden} m`;
+                valGroundwater.textContent = `${Number(state.params.groundwater).toFixed(1)} m/yr`;
+                valRainfall.textContent = `${Math.round(state.params.rainfall)} mm`;
+                valInsar.textContent = `${state.params.insar} mm/yr`;
+                valUrban.textContent = `${state.params.urban}%`;
+            }
+
+            function populateHotspotDropdown() {
+                hotspotSelect.innerHTML = HOTSPOTS.map(h =>
+                    `<option value="${h.id}">${h.country} — ${h.city}</option>`
+                ).join('') + `<option value="custom">+ Custom Location / Map Pin</option>`;
+            }
+
+            function selectHotspot(id) {
+                const h = HOTSPOTS.find(item => item.id === id);
+                if (!h) return;
+                state.selectedId = h.id;
+                state.location = {
+                    country: h.country,
+                    city: h.city,
+                    area: h.area,
+                    lat: h.lat,
+                    lon: h.lon,
+                    isCustom: false
+                };
+                state.params = {
+                    geology: h.geology,
+                    overburden: h.overburden,
+                    groundwater: h.groundwater,
+                    rainfall: h.rainfall,
+                    insar: h.insar,
+                    urban: h.urban
+                };
+                // Keep cached GeoPulse AI prediction so risk color never flickers on click
+                state.liveData.colabPrediction = h.livePrediction || null;
+                hotspotSelect.value = h.id;
+                syncSlidersFromState();
+                resetTerrainSimulation();
+                recalculateAndRenderUI();
+                syncLiveAPIs();
+            }
+
+            // =========================================================================
+            // 5. LIVE GEOPHYSICAL APIs (Open-Meteo, USGS, Macrostrat) & GEOPULSE AI
+            // =========================================================================
+            let activeSyncSeq = 0;
+
+            async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    const res = await fetch(url, { signal: controller.signal });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return await res.json();
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            // Pre-sync all 14 map hotspots with GeoPulse AI so map glows match exact AI tiers before clicking
+            async function preSyncAllHotspotScores() {
+                const baseUrl = (state.liveData.colabUrl || '').replace(/\/+$/, '');
+                if (!baseUrl) return;
+
+                await Promise.allSettled(HOTSPOTS.map(async (h) => {
+                    try {
+                        const controller = new AbortController();
+                        const timer = setTimeout(() => controller.abort(), 7000);
+                        const res = await fetch(`${baseUrl}/predict`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            signal: controller.signal,
+                            body: JSON.stringify({
+                                lat: h.lat,
+                                lon: h.lon,
+                                geology: h.geology,
+                                overburden_m: h.overburden,
+                                groundwater_drop_m_yr: h.groundwater,
+                                rainfall_7d_mm: h.rainfall,
+                                insar_mm_yr: h.insar,
+                                urban_load_pct: h.urban,
+                                max_seismic_mag: 0
+                            })
+                        });
+                        clearTimeout(timer);
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (typeof data.susceptibility_score === 'number') {
+                            h.liveScore = Math.max(1, Math.min(99, Math.round(data.susceptibility_score)));
+                            h.livePrediction = data;
+                        }
+                    } catch (_) {
+                        // Ignore individual timeout; fallback local score remains active
+                    }
+                }));
+            }
+
+            async function queryColabMLBackend(missingFlags = {}) {
+                const baseUrl = (state.liveData.colabUrl || '').replace(/\/+$/, '');
+                if (!baseUrl) return false;
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 6500);
+                    const res = await fetch(`${baseUrl}/predict`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            lat: state.location.lat,
+                            lon: state.location.lon,
+                            geology: state.params.geology,
+                            overburden_m: state.params.overburden,
+                            groundwater_drop_m_yr: state.params.groundwater,
+                            rainfall_7d_mm: missingFlags.rain ? null : state.params.rainfall,
+                            insar_mm_yr: state.params.insar,
+                            urban_load_pct: state.params.urban,
+                            max_seismic_mag: missingFlags.usgs ? null : (state.liveData.maxMag || 0)
+                        })
+                    });
+                    clearTimeout(timer);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    state.liveData.colabPrediction = data;
+
+                    // If browser fetch was blocked by CORS, hydrate cards from server-side enrichment
+                    const enrich = data.live_api_enrichment;
+                    if (enrich) {
+                        if (missingFlags.rain && typeof enrich.rainfall_7d_mm === 'number') {
+                            state.liveData.rainfall7d = enrich.rainfall_7d_mm;
+                            state.params.rainfall = Math.min(300, Math.max(0, Math.round(enrich.rainfall_7d_mm)));
+                            pillMeteo.textContent = 'LIVE (PROXY)';
+                            pillMeteo.className = 'api-pill live';
+                            valLiveRain.textContent = `${enrich.rainfall_7d_mm} mm (7-day)`;
+                            valLiveSoil.textContent = enrich.soil_moisture_pct !== null
+                                ? `Soil moisture: ${enrich.soil_moisture_pct}%`
+                                : 'Soil moisture: N/A';
+                        }
+                        if (missingFlags.usgs && typeof enrich.seismic_count_30d === 'number') {
+                            state.liveData.seismicCount = enrich.seismic_count_30d;
+                            state.liveData.maxMag = enrich.max_seismic_mag || 0;
+                            pillUsgs.textContent = 'LIVE (PROXY)';
+                            pillUsgs.className = 'api-pill live';
+                            valLiveQuakes.textContent = `${enrich.seismic_count_30d} tremors (30d)`;
+                            valLiveMaxMag.textContent = enrich.seismic_count_30d
+                                ? `Max magnitude: M${Number(enrich.max_seismic_mag).toFixed(1)}`
+                                : 'Max magnitude: None ≥ M2.0';
+                        }
+                        if (missingFlags.macro && enrich.macrostrat_lith && enrich.macrostrat_lith !== 'unknown') {
+                            pillMacro.textContent = 'LIVE (PROXY)';
+                            pillMacro.className = 'api-pill live';
+                            valLiveLith.textContent = enrich.macrostrat_lith;
+                            valLiveUnit.textContent = 'Unit: Macrostrat server lookup';
+                        }
+                    }
+
+                    const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    pillTerraCore.textContent = 'ONLINE';
+                    pillTerraCore.className = 'api-pill live';
+                    aiStatusText.textContent = `GeoPulse AI Cloud synced · ${ts}`;
+                    return true;
+                } catch (err) {
+                    state.liveData.colabPrediction = null;
+                    pillTerraCore.textContent = 'STANDBY';
+                    pillTerraCore.className = 'api-pill fallback';
+                    aiStatusText.textContent = 'Cloud offline — using Live Geophysical Model';
+                    return false;
+                }
+            }
+
+            async function syncLiveAPIs(showFeedback = false) {
+                const seq = ++activeSyncSeq;
+                const { lat, lon } = state.location;
+                btnSyncLive.classList.add('syncing');
+                btnSyncLive.disabled = true;
+                if (syncBtnLabel) syncBtnLabel.textContent = 'Syncing...';
+                lastSyncReadout.textContent = 'Fetching live Open-Meteo, USGS & Macrostrat...';
+                if (showFeedback) {
+                    showToast('Syncing Open-Meteo, USGS & Macrostrat...');
+                }
+
+                pillMeteo.textContent = 'SYNCING';
+                pillMeteo.className = 'api-pill';
+                pillUsgs.textContent = 'SYNCING';
+                pillUsgs.className = 'api-pill';
+                pillMacro.textContent = 'SYNCING';
+                pillMacro.className = 'api-pill';
+
+                let liveHits = 0;
+                const missing = { rain: false, usgs: false, macro: false };
+
+                // 1. Open-Meteo Weather (7-day rainfall + soil moisture)
+                const meteoUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&daily=precipitation_sum&hourly=soil_moisture_0_to_7cm&past_days=7&forecast_days=1&timezone=auto`;
+                const meteoTask = fetchJsonWithTimeout(meteoUrl, 5500)
+                    .then((data) => {
+                        if (seq !== activeSyncSeq) return;
+                        const dailyArr = (data.daily && data.daily.precipitation_sum) || [];
+                        const rainSum = dailyArr.reduce((acc, v) => acc + (typeof v === 'number' ? v : 0), 0);
+                        const rainRounded = Math.round(rainSum * 10) / 10;
+
+                        const soilArr = ((data.hourly && data.hourly.soil_moisture_0_to_7cm) || []).filter(v => typeof v === 'number');
+                        const soilPct = soilArr.length ? Math.round(soilArr[soilArr.length - 1] * 100) : null;
+
+                        state.liveData.rainfall7d = rainRounded;
+                        state.liveData.soilMoisture = soilPct;
+                        state.params.rainfall = Math.min(300, Math.max(0, Math.round(rainRounded)));
+
+                        pillMeteo.textContent = 'LIVE';
+                        pillMeteo.className = 'api-pill live';
+                        valLiveRain.textContent = `${rainRounded} mm (7-day)`;
+                        valLiveSoil.textContent = soilPct !== null ? `Soil moisture: ${soilPct}%` : 'Soil moisture: N/A';
+                        liveHits++;
+                        syncSlidersFromState();
+                    })
+                    .catch(() => {
+                        if (seq !== activeSyncSeq) return;
+                        missing.rain = true;
+                        pillMeteo.textContent = 'FALLBACK';
+                        pillMeteo.className = 'api-pill fallback';
+                        valLiveRain.textContent = `${Math.round(state.params.rainfall)} mm (baseline)`;
+                        valLiveSoil.textContent = 'Soil moisture: Regional model';
+                    });
+
+                // 2. USGS Seismic Feed (300 km radius, last 30 days)
+                const startDate = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+                const usgsUrl = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&maxradiuskm=300&minmagnitude=2.0&starttime=${startDate}`;
+                const usgsTask = fetchJsonWithTimeout(usgsUrl, 5500)
+                    .then((data) => {
+                        if (seq !== activeSyncSeq) return;
+                        const feats = data.features || [];
+                        const maxMag = feats.reduce((m, f) => Math.max(m, (f.properties && f.properties.mag) || 0), 0);
+                        state.liveData.seismicCount = feats.length;
+                        state.liveData.maxMag = maxMag;
+
+                        pillUsgs.textContent = 'LIVE';
+                        pillUsgs.className = 'api-pill live';
+                        valLiveQuakes.textContent = `${feats.length} tremors (30d)`;
+                        valLiveMaxMag.textContent = feats.length ? `Max magnitude: M${maxMag.toFixed(1)}` : 'Max magnitude: None ≥ M2.0';
+                        liveHits++;
+                    })
+                    .catch(() => {
+                        if (seq !== activeSyncSeq) return;
+                        missing.usgs = true;
+                        state.liveData.seismicCount = 0;
+                        state.liveData.maxMag = 0;
+                        pillUsgs.textContent = 'FALLBACK';
+                        pillUsgs.className = 'api-pill fallback';
+                        valLiveQuakes.textContent = '0 tremors (baseline)';
+                        valLiveMaxMag.textContent = 'Max magnitude: Baseline';
+                    });
+
+                // 3. Macrostrat Bedrock Geology API
+                const macroUrl = `https://macrostrat.org/api/v2/geologic_units/map?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}`;
+                const macroTask = fetchJsonWithTimeout(macroUrl, 5500)
+                    .then((data) => {
+                        if (seq !== activeSyncSeq) return;
+                        const units = (data.success && data.success.data) || [];
+                        if (!units.length) throw new Error('No geologic unit');
+                        const unit = units[0];
+                        const lith = unit.lith || 'Sedimentary / Mixed';
+                        const name = unit.name || 'Unnamed Formation';
+                        const combined = `${lith} ${name}`.toLowerCase();
+
+                        // Only auto-override bedrock geology for custom pins; preset karst hotspots
+                        // retain their verified deep subsurface bedrock (e.g., Floridan Limestone under surficial sand).
+                        if (state.location.isCustom) {
+                            if (/(evaporite|gypsum|halite|salt)/.test(combined)) state.params.geology = 'evaporite';
+                            else if (/(limestone|dolomite|carbonate|chalk)/.test(combined)) state.params.geology = 'limestone';
+                            else if (/(volcanic|tuff|pumice|ash)/.test(combined)) state.params.geology = 'volcanic';
+                            else if (/(alluvi|sand|gravel|clay)/.test(combined)) state.params.geology = 'alluvial';
+                            else if (/(granite|basalt|gneiss|gabbro)/.test(combined)) state.params.geology = 'granite';
+                        }
+
+                        state.liveData.macrostratLith = lith;
+                        state.liveData.macrostratUnit = name;
+                        pillMacro.textContent = 'LIVE';
+                        pillMacro.className = 'api-pill live';
+                        valLiveLith.textContent = lith;
+                        valLiveUnit.textContent = state.location.isCustom
+                            ? `Unit: ${name}`
+                            : `Surficial: ${name} (over deep karst)`;
+                        liveHits++;
+                        syncSlidersFromState();
+                    })
+                    .catch(() => {
+                        if (seq !== activeSyncSeq) return;
+                        missing.macro = true;
+                        const geoProf = GEOLOGY_PROFILES[state.params.geology] || GEOLOGY_PROFILES.limestone;
+                        pillMacro.textContent = 'FALLBACK';
+                        pillMacro.className = 'api-pill fallback';
+                        valLiveLith.textContent = geoProf.name;
+                        valLiveUnit.textContent = 'Unit: Regional karst baseline';
+                    });
+
+                await Promise.allSettled([meteoTask, usgsTask, macroTask]);
+                if (seq !== activeSyncSeq) return;
+
+                const aiOk = await queryColabMLBackend(missing);
+                if (seq !== activeSyncSeq) return;
+
+                syncSlidersFromState();
+                state.liveData.lastSync = new Date();
+                const ts = state.liveData.lastSync.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                lastSyncReadout.textContent = `Synced ${ts} (${liveHits}/3 direct APIs${aiOk ? ' · AI online' : ''})`;
+
+                recalculateAndRenderUI();
+                btnSyncLive.classList.remove('syncing');
+                btnSyncLive.disabled = false;
+                if (syncBtnLabel) syncBtnLabel.textContent = 'Sync Live APIs';
+
+                if (showFeedback) {
+                    showToast(liveHits > 0
+                        ? `Synced ${liveHits}/3 live APIs${aiOk ? ' + GeoPulse AI' : ''}`
+                        : (aiOk ? 'Synced via GeoPulse AI proxy' : 'Live APIs unreachable — using baseline model'));
+                }
+            }
+
+            // =========================================================================
+            // 6. CANVAS SIZING & INTERACTIVE GLOBAL RISK MAP
+            // =========================================================================
+            let mapW = 800, mapH = 400, subW = 800, subH = 320;
+
+            function resizeCanvases() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                const mRect = mapContainer.getBoundingClientRect();
+                mapW = Math.max(280, mRect.width);
+                mapH = Math.max(180, mRect.height);
+                worldMapCanvas.width = Math.floor(mapW * dpr);
+                worldMapCanvas.height = Math.floor(mapH * dpr);
+                mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const sRect = simContainer.getBoundingClientRect();
+                subW = Math.max(280, sRect.width);
+                subH = Math.max(220, sRect.height);
+                subsurfaceCanvas.width = Math.floor(subW * dpr);
+                subsurfaceCanvas.height = Math.floor(subH * dpr);
+                subCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function lonLatToXY(lon, lat) {
+                const x = ((lon + 180) / 360) * mapW;
+                const y = ((90 - lat) / 180) * mapH;
+                return { x, y };
+            }
+
+            function xyToLonLat(x, y) {
+                const lon = (x / mapW) * 360 - 180;
+                const lat = 90 - (y / mapH) * 180;
+                return {
+                    lat: Math.max(-85, Math.min(85, lat)),
+                    lon: Math.max(-180, Math.min(180, lon))
+                };
+            }
+
+            function drawWorldMap() {
+                const ctx = mapCtx;
+
+                // Ocean backdrop with subtle cartographic vignette
+                const bg = ctx.createLinearGradient(0, 0, 0, mapH);
+                bg.addColorStop(0, '#050912');
+                bg.addColorStop(0.5, '#081120');
+                bg.addColorStop(1, '#050a14');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, mapW, mapH);
+
+                // Outer Diagram Frame & Coordinate Scale Margin
+                const pad = 16;
+                const innerW = Math.max(120, mapW - pad * 2);
+                const innerH = Math.max(90, mapH - pad * 2);
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(pad, pad, innerW, innerH);
+
+                // Structured Lat/Lon Graticule Grid + Axis Labels
+                ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+
+                for (let lon = -150; lon <= 150; lon += 30) {
+                    const { x } = lonLatToXY(lon, 0);
+                    ctx.strokeStyle = lon === 0 ? 'rgba(56, 189, 248, 0.26)' : 'rgba(56, 189, 248, 0.08)';
+                    ctx.setLineDash(lon === 0 ? [4, 4] : []);
+                    ctx.beginPath();
+                    ctx.moveTo(x, pad);
+                    ctx.lineTo(x, mapH - pad);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${Math.abs(lon)}°${lon >= 0 ? 'E' : 'W'}`, x, pad - 4);
+                }
+
+                for (let lat = -60; lat <= 60; lat += 30) {
+                    const { y } = lonLatToXY(0, lat);
+                    ctx.strokeStyle = lat === 0 ? 'rgba(34, 211, 238, 0.32)' : 'rgba(56, 189, 248, 0.08)';
+                    ctx.setLineDash(lat === 0 ? [5, 4] : []);
+                    ctx.beginPath();
+                    ctx.moveTo(pad, y);
+                    ctx.lineTo(mapW - pad, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    ctx.textAlign = 'left';
+                    const latLabel = lat === 0 ? 'EQ 0°' : `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`;
+                    ctx.fillText(latLabel, pad + 3, y - 3);
+                }
+                ctx.restore();
+
+                // Stylized Continents & Country Contours with Structured Diagram Outline
+                ctx.fillStyle = '#111c30';
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+                ctx.lineWidth = 1.25;
+                for (const poly of CONTINENTS) {
+                    ctx.beginPath();
+                    poly.forEach(([lon, lat], idx) => {
+                        const { x, y } = lonLatToXY(lon, lat);
+                        if (idx === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // Subtle Country / Regional Boundary Lines inside landmasses
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+                ctx.lineWidth = 0.85;
+                ctx.setLineDash([2, 2]);
+                for (const seg of COUNTRY_DIVIDERS) {
+                    ctx.beginPath();
+                    seg.forEach(([lon, lat], idx) => {
+                        const { x, y } = lonLatToXY(lon, lat);
+                        if (idx === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Pulsing Hotspot Markers (each glows in its own independent risk tier color)
+                for (const h of HOTSPOTS) {
+                    const { x, y } = lonLatToXY(h.lon, h.lat);
+                    const { tier, color } = getHotspotRisk(h);
+                    const isCrit = tier === 'CRITICAL';
+                    const isElev = tier === 'ELEVATED';
+                    const speed = isCrit ? 1.45 : isElev ? 1.05 : 0.75;
+                    const rawPhase = state.time * speed + (h.lon * 0.05);
+                    const pulse = ((rawPhase % 1) + 1) % 1;
+                    const ringR = Math.max(1, 5 + pulse * (isCrit ? 20 : isElev ? 15 : 11));
+
+                    ctx.save();
+                    // Soft ambient radial glow behind Critical & Elevated markers before clicking
+                    if (isCrit || isElev) {
+                        const haloR = isCrit ? 18 : 12;
+                        const halo = ctx.createRadialGradient(x, y, 2, x, y, haloR);
+                        halo.addColorStop(0, isCrit ? 'rgba(239, 68, 68, 0.50)' : 'rgba(245, 158, 11, 0.34)');
+                        halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                        ctx.fillStyle = halo;
+                        ctx.beginPath();
+                        ctx.arc(x, y, haloR, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(x, y, ringR, 0, Math.PI * 2);
+                    ctx.strokeStyle = color;
+                    ctx.globalAlpha = (1 - pulse) * (isCrit ? 0.85 : 0.6);
+                    ctx.lineWidth = isCrit ? 2 : 1.4;
+                    ctx.stroke();
+
+                    ctx.globalAlpha = 1;
+                    ctx.beginPath();
+                    ctx.arc(x, y, isCrit ? 4.8 : 4, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = isCrit ? 16 : 10;
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // Active Target Reticle + Structured Leader Callout Box
+                const target = lonLatToXY(state.location.lon, state.location.lat);
+                const activeColor = state.prediction.tierColor || '#22d3ee';
+                const isCritical = state.prediction.tier === 'CRITICAL';
+                const retR = 13 + Math.sin(state.time * (isCritical ? 6 : 4)) * (isCritical ? 2.4 : 1.5);
+
+                ctx.save();
+                // Extra pulsing alert halo around active pin when Elevated or Critical
+                const alertPulse = ((state.time * (isCritical ? 1.5 : 0.9)) % 1 + 1) % 1;
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, retR + alertPulse * (isCritical ? 18 : 10), 0, Math.PI * 2);
+                ctx.strokeStyle = activeColor;
+                ctx.globalAlpha = (1 - alertPulse) * (isCritical ? 0.75 : 0.35);
+                ctx.lineWidth = isCritical ? 2 : 1.2;
+                ctx.stroke();
+
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = activeColor;
+                ctx.shadowColor = activeColor;
+                ctx.shadowBlur = isCritical ? 18 : 10;
+                ctx.lineWidth = isCritical ? 2 : 1.5;
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, retR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(target.x - retR - 5, target.y);
+                ctx.lineTo(target.x - retR + 3, target.y);
+                ctx.moveTo(target.x + retR - 3, target.y);
+                ctx.lineTo(target.x + retR + 5, target.y);
+                ctx.moveTo(target.x, target.y - retR - 5);
+                ctx.lineTo(target.x, target.y - retR + 3);
+                ctx.moveTo(target.x, target.y + retR - 3);
+                ctx.lineTo(target.x, target.y + retR + 5);
+                ctx.stroke();
+
+                // Structured Diagram Callout Tag for Active Location
+                ctx.shadowBlur = 0;
+                ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+                const labelText = `${state.location.city} · ${state.prediction.score || 0}%`;
+                const textW = ctx.measureText(labelText).width;
+                const boxW = textW + 14;
+                const boxH = 18;
+                const placeLeft = target.x > mapW * 0.68;
+                const boxX = placeLeft
+                    ? Math.max(pad + 2, target.x - retR - boxW - 10)
+                    : Math.min(mapW - pad - boxW - 2, target.x + retR + 10);
+                const boxY = Math.max(pad + 12, Math.min(mapH - pad - boxH - 2, target.y - boxH / 2));
+
+                ctx.strokeStyle = activeColor;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                if (placeLeft) {
+                    ctx.moveTo(target.x - retR, target.y);
+                    ctx.lineTo(boxX + boxW, boxY + boxH / 2);
+                } else {
+                    ctx.moveTo(target.x + retR, target.y);
+                    ctx.lineTo(boxX, boxY + boxH / 2);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(8, 13, 24, 0.88)';
+                ctx.fillRect(boxX, boxY, boxW, boxH);
+                ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+                ctx.fillStyle = isCritical ? '#fecaca' : '#f1f5f9';
+                ctx.textAlign = 'left';
+                ctx.fillText(labelText, boxX + 7, boxY + 12.5);
+                ctx.restore();
+            }
+
+            // Map Pointer Events (hover coordinates + click hotspot or drop custom pin)
+            worldMapCanvas.addEventListener('pointermove', (e) => {
+                const rect = worldMapCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const { lat, lon } = xyToLonLat(x, y);
+                state.hoverLatLon = { lat, lon };
+                const ns = lat >= 0 ? 'N' : 'S';
+                const ew = lon >= 0 ? 'E' : 'W';
+                mapCoordsReadout.textContent = `LAT ${Math.abs(lat).toFixed(2)}° ${ns} · LON ${Math.abs(lon).toFixed(2)}° ${ew}`;
+            });
+
+            worldMapCanvas.addEventListener('pointerdown', (e) => {
+                const rect = worldMapCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                // Check if user clicked near an existing hotspot
+                let nearest = null;
+                let minDist = 16;
+                for (const h of HOTSPOTS) {
+                    const pt = lonLatToXY(h.lon, h.lat);
+                    const d = Math.hypot(pt.x - x, pt.y - y);
+                    if (d < minDist) {
+                        minDist = d;
+                        nearest = h;
+                    }
+                }
+
+                if (nearest) {
+                    selectHotspot(nearest.id);
+                    showToast(`Locked onto ${nearest.city}, ${nearest.country}`);
+                } else {
+                    const { lat, lon } = xyToLonLat(x, y);
+                    state.selectedId = 'custom';
+                    state.location = {
+                        country: 'Custom Map Pin',
+                        city: `Pin (${formatCoords(lat, lon)})`,
+                        area: 'User-Selected Global Coordinate',
+                        lat,
+                        lon,
+                        isCustom: true
+                    };
+                    state.liveData.colabPrediction = null;
+                    hotspotSelect.value = 'custom';
+                    resetTerrainSimulation();
+                    recalculateAndRenderUI();
+                    showToast(`Dropped pin at ${formatCoords(lat, lon)} — click Sync Live APIs`);
+                    if (state.liveData.colabUrl) {
+                        queryColabMLBackend().then((ok) => {
+                            if (ok) recalculateAndRenderUI();
+                        });
+                    }
+                }
+            });
+
+            // =========================================================================
+            // 7. SUBSURFACE COLLAPSE PHYSICS SIMULATION
+            // =========================================================================
+            function resetTerrainSimulation() {
+                state.sim.phase = 'idle';
+                state.sim.progress = 0;
+                state.sim.waterDrop = 0;
+                state.sim.rainDrops = [];
+                state.sim.ravelParticles = [];
+                state.sim.cracks = [];
+            }
+
+            function triggerCollapseSimulation() {
+                resetTerrainSimulation();
+                state.sim.phase = 'triggering';
+                // Seed rain streaks proportional to rainfall setting
+                const count = Math.max(24, Math.floor(state.params.rainfall * 0.35));
+                for (let i = 0; i < count; i++) {
+                    state.sim.rainDrops.push({
+                        x: Math.random() * subW,
+                        y: Math.random() * (subH * 0.3),
+                        vy: 240 + Math.random() * 180,
+                        len: 8 + Math.random() * 10
+                    });
+                }
+                showToast('Simulating hydrological trigger & cover collapse...');
+            }
+
+            function updateSubsurfaceSim(dt) {
+                const sim = state.sim;
+                const groundY = subH * 0.30;
+                const cx = subW * 0.5;
+
+                // Animate rainfall streaks
+                if (sim.phase === 'triggering' || sim.phase === 'collapsing') {
+                    for (const r of sim.rainDrops) {
+                        r.y += r.vy * dt;
+                        r.x -= 45 * dt;
+                        if (r.y > groundY) {
+                            r.y = -10;
+                            r.x = Math.random() * subW;
+                        }
+                    }
+                }
+
+                if (sim.phase === 'triggering') {
+                    sim.waterDrop += 26 * dt;
+                    // Spawn initial raveling soil grains dropping into cavity
+                    if (Math.random() < 0.65) {
+                        sim.ravelParticles.push({
+                            x: cx + (Math.random() - 0.5) * 70,
+                            y: groundY + 12 + Math.random() * 25,
+                            vx: (Math.random() - 0.5) * 20,
+                            vy: 30 + Math.random() * 60,
+                            r: 1.5 + Math.random() * 2.5,
+                            color: Math.random() < 0.5 ? '#785a40' : '#a88463'
+                        });
+                    }
+                    if (sim.waterDrop >= 34) {
+                        sim.phase = 'collapsing';
+                    }
+                } else if (sim.phase === 'collapsing') {
+                    sim.progress = Math.min(1, sim.progress + dt * 0.85);
+                    for (let i = 0; i < 3; i++) {
+                        sim.ravelParticles.push({
+                            x: cx + (Math.random() - 0.5) * 110,
+                            y: groundY + Math.random() * 30,
+                            vx: (Math.random() - 0.5) * 45,
+                            vy: 60 + Math.random() * 120,
+                            r: 2 + Math.random() * 3,
+                            color: Math.random() < 0.5 ? '#6b4f38' : '#94a3b8'
+                        });
+                    }
+                    if (sim.progress >= 1) {
+                        sim.phase = 'collapsed';
+                    }
+                }
+
+                // Update falling soil particles
+                for (let i = sim.ravelParticles.length - 1; i >= 0; i--) {
+                    const p = sim.ravelParticles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 260 * dt;
+                    if (p.y > subH - 12) {
+                        sim.ravelParticles.splice(i, 1);
+                    }
+                }
+            }
+
+            function drawSubsurface() {
+                const ctx = subCtx;
+                const geo = GEOLOGY_PROFILES[state.params.geology] || GEOLOGY_PROFILES.limestone;
+                const pred = state.prediction;
+                const sim = state.sim;
+
+                const groundY = subH * 0.30;
+                const obPx = 38 + (state.params.overburden / 45) * (subH * 0.30);
+                const bedrockY = groundY + obPx;
+                const cx = subW * 0.5;
+
+                const avgDiam = (pred.diamMin + pred.diamMax) / 2;
+                const avgDepth = (pred.depthMin + pred.depthMax) / 2;
+                const craterHalfW = Math.min(subW * 0.28, Math.max(28, avgDiam * 2.5));
+                const craterDepthPx = Math.min(subH * 0.34, Math.max(26, avgDepth * 2.4));
+
+                const voidRx = craterHalfW * (0.75 + (pred.score / 100) * 0.35);
+                const voidRy = Math.min(subH * 0.22, Math.max(16, avgDepth * 1.45));
+                const voidCy = bedrockY + voidRy * 0.7;
+
+                // 1. Night Sky Gradient
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+                skyGrad.addColorStop(0, '#050914');
+                skyGrad.addColorStop(1, '#0f1b33');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, subW, groundY);
+
+                // Rain Streaks during Trigger/Collapse
+                if (sim.phase === 'triggering' || sim.phase === 'collapsing') {
+                    ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+                    ctx.lineWidth = 1;
+                    for (const r of sim.rainDrops) {
+                        ctx.beginPath();
+                        ctx.moveTo(r.x, r.y);
+                        ctx.lineTo(r.x - 3, r.y + r.len);
+                        ctx.stroke();
+                    }
+                }
+
+                // 2. Soil Overburden Layer
+                const soilGrad = ctx.createLinearGradient(0, groundY, 0, bedrockY);
+                soilGrad.addColorStop(0, '#3f3024');
+                soilGrad.addColorStop(1, '#2b2017');
+                ctx.fillStyle = soilGrad;
+                ctx.fillRect(0, groundY, subW, obPx);
+
+                // 3. Soluble Bedrock Layer
+                const rockGrad = ctx.createLinearGradient(0, bedrockY, 0, subH);
+                rockGrad.addColorStop(0, geo.rockAccent);
+                rockGrad.addColorStop(1, geo.rockColor);
+                ctx.fillStyle = rockGrad;
+                ctx.fillRect(0, bedrockY, subW, subH - bedrockY);
+
+                // Subtle Bedrock Strata Lines
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.lineWidth = 1;
+                for (let y = bedrockY + 14; y < subH; y += 16) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(subW, y);
+                    ctx.stroke();
+                }
+
+                // 4. Dynamic Blue Water Table Line
+                const baseWaterY = groundY + obPx * 0.45 + (state.params.groundwater / 6) * (obPx * 0.75) + sim.waterDrop;
+                const waterY = Math.min(subH - 18, baseWaterY);
+                ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+                ctx.fillRect(0, waterY, subW, subH - waterY);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(0, waterY);
+                ctx.lineTo(subW, waterY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // 5. Subterranean Void / Cavity
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(cx, voidCy, voidRx, voidRy, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#04070e';
+                ctx.fill();
+                ctx.strokeStyle = pred.tierColor;
+                ctx.lineWidth = 1.5;
+                ctx.globalAlpha = 0.65;
+                ctx.stroke();
+                ctx.restore();
+
+                // 6. Surface Road & Stylized Buildings (tilt when collapsing)
+                const cProg = sim.progress;
+                // Road surface left & right
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(0, groundY - 5, subW, 6);
+
+                // Left Building (tilts inward slightly on collapse)
+                ctx.save();
+                const b1X = cx - craterHalfW - 44;
+                ctx.translate(b1X + 20, groundY - 4);
+                ctx.rotate(cProg * 0.18);
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.fillRect(-20, -42, 40, 42);
+                ctx.strokeRect(-20, -42, 40, 42);
+                // Windows
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+                for (let wy = -35; wy <= -15; wy += 10) {
+                    ctx.fillRect(-13, wy, 7, 5);
+                    ctx.fillRect(4, wy, 7, 5);
+                }
+                ctx.restore();
+
+                // Center-Right Building (drops/tilts into crater edge)
+                ctx.save();
+                const b2X = cx + craterHalfW * 0.55;
+                ctx.translate(b2X, groundY - 4 + cProg * craterDepthPx * 0.42);
+                ctx.rotate(-cProg * 0.42);
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.fillRect(-16, -34, 32, 34);
+                ctx.strokeRect(-16, -34, 32, 34);
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.6)';
+                ctx.fillRect(-10, -26, 6, 5);
+                ctx.fillRect(4, -26, 6, 5);
+                ctx.fillRect(-10, -16, 6, 5);
+                ctx.restore();
+
+                // 7. Sinkhole Crater Cutout (forms during collapsing/collapsed)
+                if (cProg > 0.01) {
+                    const curHalfW = craterHalfW * (0.35 + 0.65 * cProg);
+                    const curDepth = craterDepthPx * cProg;
+
+                    ctx.beginPath();
+                    ctx.moveTo(cx - curHalfW, groundY - 6);
+                    ctx.quadraticCurveTo(cx - curHalfW * 0.6, groundY + curDepth, cx, groundY + curDepth);
+                    ctx.quadraticCurveTo(cx + curHalfW * 0.6, groundY + curDepth, cx + curHalfW, groundY - 6);
+                    ctx.closePath();
+                    ctx.fillStyle = '#060a12';
+                    ctx.fill();
+
+                    // Glowing crater rim highlight
+                    ctx.strokeStyle = pred.tierColor;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - curHalfW, groundY - 4);
+                    ctx.quadraticCurveTo(cx - curHalfW * 0.6, groundY + curDepth, cx, groundY + curDepth);
+                    ctx.quadraticCurveTo(cx + curHalfW * 0.6, groundY + curDepth, cx + curHalfW, groundY - 4);
+                    ctx.stroke();
+                }
+
+                // 8. Raveling Soil Particles
+                for (const p of sim.ravelParticles) {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 9. Animated Measurement Calipers when Collapsed
+                if (sim.phase === 'collapsed') {
+                    // Diameter caliper above crater
+                    const calY = groundY - 18;
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(cx - craterHalfW, calY);
+                    ctx.lineTo(cx + craterHalfW, calY);
+                    ctx.moveTo(cx - craterHalfW, calY - 5);
+                    ctx.lineTo(cx - craterHalfW, calY + 5);
+                    ctx.moveTo(cx + craterHalfW, calY - 5);
+                    ctx.lineTo(cx + craterHalfW, calY + 5);
+                    ctx.stroke();
+
+                    ctx.font = '700 11px ui-monospace, monospace';
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`Ø ${Math.round(avgDiam)} m`, cx, calY - 6);
+
+                    // Depth caliper inside crater
+                    const depX = cx;
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.moveTo(depX, groundY);
+                    ctx.lineTo(depX, groundY + craterDepthPx);
+                    ctx.moveTo(depX - 5, groundY);
+                    ctx.lineTo(depX + 5, groundY);
+                    ctx.moveTo(depX - 5, groundY + craterDepthPx);
+                    ctx.lineTo(depX + 5, groundY + craterDepthPx);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(`↕ ${Math.round(avgDepth)} m`, depX + 8, groundY + craterDepthPx * 0.55);
+                }
+
+                // 10. Layer Labels (Left side)
+                ctx.textAlign = 'left';
+                ctx.font = '600 10px -apple-system, BlinkMacSystemFont, sans-serif';
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+                ctx.fillText(`SOIL OVERBURDEN (${state.params.overburden}m)`, 10, groundY + 15);
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillText('WATER TABLE', 10, Math.max(groundY + 28, waterY - 5));
+                ctx.fillStyle = 'rgba(241, 245, 249, 0.65)';
+                ctx.fillText(`BEDROCK: ${geo.name.toUpperCase()}`, 10, Math.min(subH - 10, bedrockY + 15));
+            }
+
+            // =========================================================================
+            // 8. ANIMATION LOOP & EVENT LISTENERS
+            // =========================================================================
+            let lastTime = 0;
+            function animate(ts) {
+                const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+                lastTime = ts;
+                state.time += dt;
+
+                drawWorldMap();
+                updateSubsurfaceSim(dt);
+                drawSubsurface();
+
+                requestAnimationFrame(animate);
+            }
+
+            // Dropdown change
+            hotspotSelect.addEventListener('change', (e) => {
+                if (e.target.value === 'custom') {
+                    customModal.classList.add('open');
+                } else {
+                    selectHotspot(e.target.value);
+                }
+            });
+
+            // Custom Location Modal
+            btnOpenCustom.addEventListener('click', () => {
+                customModal.classList.add('open');
+                inputCountry.focus();
+            });
+            btnCancelCustom.addEventListener('click', () => customModal.classList.remove('open'));
+            customModal.addEventListener('click', (e) => {
+                if (e.target === customModal) customModal.classList.remove('open');
+            });
+
+            btnApplyCustom.addEventListener('click', () => {
+                const country = inputCountry.value.trim() || 'Custom Country';
+                const city = inputCity.value.trim() || 'Custom City';
+                const area = inputArea.value.trim() || 'Local Geological Zone';
+
+                // Deterministic pseudo-coordinates from name hash so pin moves plausibly
+                let hash = 0;
+                const str = country + city + area;
+                for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                const lat = ((Math.abs(hash) % 100) - 45);
+                const lon = ((Math.abs(hash * 7) % 280) - 140);
+
+                state.selectedId = 'custom';
+                state.location = { country, city, area, lat, lon, isCustom: true };
+                hotspotSelect.value = 'custom';
+                customModal.classList.remove('open');
+                resetTerrainSimulation();
+                recalculateAndRenderUI();
+                showToast(`Loaded scenario for ${city}, ${country}`);
+            });
+
+            // Parameter Sliders
+            function bindParamInputs() {
+                geologySelect.addEventListener('change', () => {
+                    state.params.geology = geologySelect.value;
+                    recalculateAndRenderUI();
+                });
+
+                const bindSlider = (el, key, valEl, suffix, decimals = 0) => {
+                    el.addEventListener('input', () => {
+                        const v = parseFloat(el.value);
+                        state.params[key] = v;
+                        valEl.textContent = `${decimals ? v.toFixed(decimals) : v}${suffix}`;
+                        recalculateAndRenderUI();
+                    });
+                };
+
+                bindSlider(sliderOverburden, 'overburden', valOverburden, ' m');
+                bindSlider(sliderGroundwater, 'groundwater', valGroundwater, ' m/yr', 1);
+                bindSlider(sliderRainfall, 'rainfall', valRainfall, ' mm');
+                bindSlider(sliderInsar, 'insar', valInsar, ' mm/yr');
+                bindSlider(sliderUrban, 'urban', valUrban, '%');
+            }
+
+            btnSimulate.addEventListener('click', triggerCollapseSimulation);
+            btnResetSim.addEventListener('click', () => {
+                resetTerrainSimulation();
+                showToast('Terrain reset');
+            });
+
+            // Live API Sync & GeoPulse AI Direct Status Check
+            btnSyncLive.addEventListener('click', () => syncLiveAPIs(true));
+            btnConnectColab.addEventListener('click', async () => {
+                btnConnectColab.disabled = true;
+                btnConnectColab.textContent = '⏳ Updating...';
+                pillTerraCore.textContent = 'SYNCING';
+                pillTerraCore.className = 'api-pill';
+                aiStatusText.textContent = 'Fetching latest live APIs & GeoPulse AI Cloud status...';
+
+                await Promise.all([syncLiveAPIs(), preSyncAllHotspotScores()]);
+
+                btnConnectColab.disabled = false;
+                btnConnectColab.textContent = '🔄 Update Status';
+            });
+
+            window.addEventListener('resize', resizeCanvases);
+
+            // Bootstrap on window load
+            window.onload = () => {
+                populateHotspotDropdown();
+                bindParamInputs();
+                resizeCanvases();
+                selectHotspot(HOTSPOTS[0].id);
+                preSyncAllHotspotScores();
+                requestAnimationFrame(animate);
+            };
+        })();
+    </script>
+</body>
+</html>
